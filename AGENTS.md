@@ -6,7 +6,7 @@
 
 ## Qué es este proyecto
 
-Sistema de Deep Learning para record linkage aplicado a bases de datos clínicas. Implementa una arquitectura Retrieve & Rerank compuesta por un Bi-Encoder entrenado mediante Multiple Negative Ranking Loss (MNRL) y un Cross-Encoder entrenado mediante Binary Cross Entropy (BCE).
+Sistema de Deep Learning para record linkage aplicado a bases de datos clínicas. Implementa una arquitectura en dos etapas, recuperación de candidatos y clasificación de pares de registros, compuesta por un Bi-Encoder entrenado mediante Multiple Negative Ranking Loss (MNRL) y un Cross-Encoder entrenado mediante Binary Cross Entropy (BCE).
 
 Consume registros tabulares previamente etiquetados y serializados; produce modelos, embeddings y evaluaciones para resolución de entidades. No procesa datos crudos ni construye el ground truth.
 
@@ -35,7 +35,7 @@ Nunca lee ni modifica `INER_DATA_ROOT/raw/`.
 | Relación técnica entre el pipeline de datos y este repositorio | `~/Projects/consultoria-iner/docs/interfaz_consultoria_tesis.md` |
 | Bitácora, métricas confirmadas, estado actual y preguntas abiertas | `MEMORY.md` |
 | Estructura del repo, rutas y decisiones técnicas | `docs/design_decisions.md` |
-| Metodología neuronal: SBERT, DITTO, MNRL, serialización y aumentación | `docs/Metodologia_arquitectura.md` |
+| Metodología neuronal: SBERT, Ditto, MNRL, serialización y aumentación | `docs/Metodologia_arquitectura.md` |
 | Historial de implementación del Bi-Encoder y Cross-Encoder (fuente para redacción; pendiente de actualización) | `docs/Anexos/historial_desarrollo_pipeline_neuronal.md` |
 | Comandos de splitting, entrenamiento, evaluación y exportación | `docs/comandos_proyecto.md` |
 | Correspondencia entre el repositorio y los capítulos de tesis | `docs/contexto_manuscrito_tesis.md` |
@@ -66,6 +66,7 @@ El entorno local anterior del proyecto es `tesis` (micromamba).
 - Verificar `.gitignore` antes de cualquier commit
 - `.env` nunca al repo, usar `.env.example`
 - Antes de instalar cualquier librería: **preguntar primero** y si es aprobada, agregarla a `pyproject.toml`
+- Compilar el manuscrito solo desde `manuscript/` con `latexmk Tesis_UzielLujan.tex`; `manuscript/.latexmkrc` envía todo lo generado a `out/`. Nunca compilar desde otro directorio.
 
 ## Gestión de memoria y bitácora
 

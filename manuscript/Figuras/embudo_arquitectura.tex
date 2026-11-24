@@ -45,12 +45,12 @@
   % --- Arrow 4 ---
   \draw[arr] (11.9, 0) -- (12.6, 0);
 
-  % --- Match / No Match (dos pills) ---
-  \filldraw[semVerde!75, rounded corners=6pt] (12.8, 0.15) rectangle (15.4, 0.6);
-  \node[white, font=\footnotesize\bfseries] at (14.1, 0.37) {Misma persona};
+  % --- Misma persona / Distinta persona (dos pills) ---
+  \filldraw[semVerde!75, rounded corners=6pt] (12.8, 0.1) rectangle (14.6, 0.9);
+  \node[white, font=\footnotesize\bfseries, align=center] at (13.7, 0.5) {Misma\\persona};
 
-  \filldraw[hardNegative!90, rounded corners=6pt] (12.8, -0.6) rectangle (15.4, -0.15);
-  \node[white, font=\footnotesize\bfseries] at (14.1, -0.37) {Distinta persona};
+  \filldraw[hardNegative!90, rounded corners=6pt] (12.8, -0.9) rectangle (14.6, -0.1);
+  \node[white, font=\footnotesize\bfseries, align=center] at (13.7, -0.5) {Distinta\\persona};
 \end{tikzpicture}
 \captionof{figure}{Arquitectura del sistema en dos etapas: recuperación de candidatos mediante un Bi-Encoder y clasificación de pares de registros mediante un Cross-Encoder.}
 \label{fig:embudo_arquitectura}
