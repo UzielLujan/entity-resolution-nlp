@@ -1,0 +1,45 @@
+% Matriz de similitudes de MNRL para un lote de N = 4 pares positivos (adaptada del póster).
+\providecolor{petroleo}{HTML}{3B5366}
+\providecolor{vinoCIMAT}{HTML}{7A2237}
+\providecolor{easyPositive}{HTML}{A8D5BA}
+\providecolor{easyNegative}{HTML}{D8D8D8}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[>={Stealth[length=2.2mm]}]
+  \def\c{0.9}   % tamaño de celda
+  \def\g{0.08}  % separación entre celdas
+
+  % Celdas: diagonal = positivos; fuera de la diagonal = negativos en lote.
+  \foreach \i in {1,...,4}{
+    \foreach \j in {1,...,4}{
+      \ifnum\i=\j
+        \fill[easyPositive] ({(\j-1)*\c}, {-(\i-1)*\c}) rectangle ({\j*\c-\g}, {-\i*\c+\g});
+        \node[font=\scriptsize] at ({(\j-0.5)*\c-\g/2}, {-(\i-0.5)*\c+\g/2}) {$S_{\i\j}$};
+      \else
+        \fill[easyNegative] ({(\j-1)*\c}, {-(\i-1)*\c}) rectangle ({\j*\c-\g}, {-\i*\c+\g});
+        \node[font=\scriptsize, text=gray!70] at ({(\j-0.5)*\c-\g/2}, {-(\i-0.5)*\c+\g/2}) {$S_{\i\j}$};
+      \fi
+    }
+    % Etiquetas de filas (consultas) y columnas (positivos del lote).
+    \node[font=\footnotesize, text=petroleo, anchor=east] at (-0.1, {-(\i-0.5)*\c+\g/2}) {$a_{\i}$};
+    \node[font=\footnotesize, text=vinoCIMAT, anchor=south] at ({(\i-0.5)*\c-\g/2}, 0.05) {$b_{\i}$};
+  }
+
+  % Fila resaltada: softmax por fila y pérdida sobre el elemento diagonal.
+  \draw[petroleo, line width=1pt, rounded corners=2pt]
+    (-0.04, {-\c+0.04}) rectangle ({4*\c-\g+0.04}, {-2*\c+\g-0.04});
+  \draw[->, petroleo, line width=0.8pt] ({4*\c+0.1}, {-1.5*\c+\g/2}) -- ({4*\c+0.9}, {-1.5*\c+\g/2});
+  \node[font=\footnotesize, text=petroleo, anchor=west, align=left] at ({4*\c+0.95}, {-1.5*\c+\g/2})
+    {\textit{softmax} sobre la fila\\[1pt] $-\log \dfrac{\exp(S_{22})}{\sum_{j}\exp(S_{2j})}$};
+
+  % Encabezado y leyenda.
+  \node[font=\footnotesize, anchor=south] at ({2*\c-\g/2}, 0.5) {$S_{ij}=\operatorname{sim}_\theta(x_{a_i},x_{b_j})/\tau$};
+  \fill[easyPositive] (0, {-4*\c-0.35}) rectangle ++(0.3,-0.3);
+  \node[font=\scriptsize, anchor=west] at (0.35, {-4*\c-0.5}) {par positivo};
+  \fill[easyNegative] (2.4, {-4*\c-0.35}) rectangle ++(0.3,-0.3);
+  \node[font=\scriptsize, anchor=west] at (2.75, {-4*\c-0.5}) {negativo en el lote};
+\end{tikzpicture}
+\caption{Matriz de similitudes de MNRL para un lote de $N=4$ pares positivos. Cada fila corresponde a un registro de consulta $a_i$ y cada columna a uno de los registros $b_j$ del lote. La diagonal contiene los pares de la misma entidad y los elementos fuera de ella actúan como negativos en lote. La pérdida aplica una \textit{softmax} sobre cada fila y penaliza el logaritmo negativo de la probabilidad asignada al elemento diagonal (ecuación~\ref{eq:mnrl}).}
+\label{fig:mnrl_matriz}
+\end{figure}

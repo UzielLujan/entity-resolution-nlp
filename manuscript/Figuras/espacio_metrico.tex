@@ -1,0 +1,26 @@
+% Diagrama conceptual del espacio de representación aprendido (adaptado del póster).
+\providecolor{petroleo}{HTML}{3B5366}
+\providecolor{vinoCIMAT}{HTML}{7A2237}
+\providecolor{textoSec}{HTML}{4A4A4A}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.5]
+  % Otros registros del espacio.
+  \foreach \p in {(0.4,0.5),(0.9,1.8),(1.5,0.9),(2.6,2.0),(3.1,0.7),(4.1,1.7),(4.7,0.9)}
+    \fill[gray!35] \p circle (2.2pt);
+
+  % Par de registros de la misma entidad: próximos.
+  \draw[dashed, gray!60, line width=0.8pt] (1.8,1.45) -- (2.25,1.25);
+  \fill[petroleo] (1.8,1.45) circle (4.5pt);
+  \node[petroleo, font=\footnotesize\bfseries, anchor=east] at (1.62,1.55) {Registro $a$};
+  \fill[vinoCIMAT] (2.25,1.25) circle (4.5pt);
+  \node[vinoCIMAT, font=\footnotesize\bfseries, anchor=west] at (2.42,1.20) {Registro $b$};
+
+  % Registro de una entidad distinta: alejado.
+  \fill[textoSec] (4.7,0.25) circle (4.5pt);
+  \node[textoSec, font=\footnotesize\bfseries, anchor=west] at (4.87,0.25) {Registro $c$};
+\end{tikzpicture}
+\caption{Ilustración del aprendizaje métrico aplicado al ligado de registros. En el espacio de representación aprendido, los registros $a$ y $b$, que corresponden al mismo paciente, quedan próximos, mientras que el registro $c$, de un paciente distinto, queda alejado de ambos; la cercanía en el espacio se interpreta como evidencia de que dos registros pertenecen a la misma entidad.}
+\label{fig:espacio_metrico}
+\end{figure}

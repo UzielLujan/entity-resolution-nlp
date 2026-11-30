@@ -6,7 +6,7 @@
 
 El ligado de registros (\textit{Record Linkage}) constituye un problema fundamental para la integración de información proveniente de fuentes de datos heterogéneas y fragmentadas. En la literatura de ciencias de la computación, particularmente en las áreas de bases de datos e integración de información, este problema se relaciona estrechamente con la resolución o emparejamiento de entidades (\textit{Entity Resolution} o \textit{Entity Matching})~\cite{li2020,cappuzzo2020}. En ambos casos, el objetivo es determinar si dos o más registros provenientes de distintas fuentes representan a la misma entidad del mundo real, especialmente cuando no existe un identificador único global y confiable. La complejidad del problema se incrementa ante la presencia de errores tipográficos, variaciones en la grafía, campos faltantes y diferencias en los formatos de captura, lo que convierte su resolución en un desafío estadístico y computacional relevante.
 
-Desde una perspectiva histórica, el concepto fue introducido formalmente por Dunn~\cite{dunn1946} en 1946, quien visualizó el ligado de registros como una herramienta esencial para la creación de un sistema de información longitudinal que permitiera el seguimiento de individuos a lo largo de su ciclo de vida. No obstante, la formalización matemática y probabilística del problema no se consolidaría sino hasta 1969, con el trabajo seminal de Fellegi y Sunter~\cite{fellegi1969}. Su modelo establece un marco de decisión basado en la teoría de pruebas de hipótesis, donde cada par de registros es clasificado en una de tres categorías: enlace (\textit{link}), no enlace (\textit{non-link}) o caso indeciso (\textit{clerical review}), basándose en la probabilidad de observar ciertas concordancias en los atributos dado que el par es realmente un duplicado o no.
+Desde una perspectiva histórica, el término fue acuñado por Dunn~\cite{dunn1946} en 1946, quien concibió el ligado de registros como el medio para reunir los eventos vitales de cada persona en un ``libro de la vida'' (\textit{book of life}), es decir, un registro universal que permitiera seguir a un individuo a lo largo de su vida. No obstante, la formalización matemática y probabilística del problema no se consolidaría sino hasta 1969, con el trabajo seminal de Fellegi y Sunter~\cite{fellegi1969}. Su modelo establece un marco de decisión basado en la teoría de pruebas de hipótesis, donde cada par de registros es clasificado en una de tres categorías: enlace (\textit{link}), no enlace (\textit{non-link}) o posible enlace (\textit{possible link}), este último destinado a revisión manual (\textit{clerical review}), con base en la probabilidad de observar ciertas concordancias en los atributos dado que el par pertenece al conjunto $M$ de pares coincidentes, definido a continuación, o a su complemento $U$.
 
 Matemáticamente, sean $A$ y $B$ dos \textbf{conjuntos de registros}, con $n=|A|$ y $m=|B|$, y sea $e(r)$ la entidad real representada por un registro $r$. Entonces, el conjunto de pares de registros correspondientes a la misma entidad puede expresarse mediante la relación:
 
@@ -14,22 +14,20 @@ Matemáticamente, sean $A$ y $B$ dos \textbf{conjuntos de registros}, con $n=|A|
 M=\{(a,b)\in A\times B : e(a)=e(b)\}.
 \]
 
-\noindent donde $A\times B$ es el producto cartesiano de $A$ y $B$.
+\noindent donde $A\times B$ es el producto cartesiano de $A$ y $B$, y $U=(A\times B)\setminus M$ es el conjunto de los pares no coincidentes.
 
 En la práctica, el conjunto $M$ es desconocido y debe ser estimado a partir de la información observada en los registros, lo que constituye el núcleo del problema de ligado de registros.
-Una estrategia exhaustiva requiere evaluar los $n\cdot m$ pares contenidos en el producto cartesiano $A\times B$, por lo que su complejidad es $\mathcal{O}(nm)$. Cuando ambas bases tienen tamaños comparables, es decir, $n\approx m\approx N$, esta complejidad puede expresarse como $\mathcal{O}(N^2)$. En contextos institucionales como el del INER, este crecimiento representa una barrera computacional que exige mecanismos eficientes para reducir el espacio de candidatos a partir del contenido de los registros.
+Una estrategia exhaustiva requiere evaluar los $n\cdot m$ pares contenidos en el producto cartesiano $A\times B$, por lo que su complejidad es $\mathcal{O}(nm)$. Cuando ambas bases tienen tamaños comparables, es decir, $n\approx m$, esta complejidad puede expresarse como $\mathcal{O}(n^2)$. En contextos institucionales como el del INER, este crecimiento representa una barrera computacional que exige mecanismos eficientes para reducir el espacio de búsqueda al proponer candidatos a partir del contenido de los registros.
 
-En la literatura contemporánea, la resolución de entidades se utiliza como un concepto amplio que abarca tareas relacionadas, como el ligado de registros entre distintas fuentes y la deduplicación dentro de una misma base de datos~\cite{christen2012}. En esta tesis, el problema se aborda desde una perspectiva semántica, con el objetivo de superar las limitaciones de la comparación sintáctica mediante representaciones vectoriales aprendidas con modelos de redes neuronales profundas, que permiten capturar relaciones contextuales entre los registros clínicos del INER.
+En la literatura, el ligado de registros suele agruparse con tareas afines bajo términos generales como el emparejamiento de datos (\textit{data matching}), que Christen~\cite{christen2012} define como la identificación de registros que representan a la misma entidad, ya sea entre varias bases de datos (ligado de registros) o dentro de una sola (deduplicación), y que también se conoce como resolución de entidades. En esta tesis, el problema se aborda desde una perspectiva semántica, con el objetivo de superar las limitaciones de la comparación sintáctica mediante representaciones vectoriales aprendidas con modelos de redes neuronales profundas, que permiten capturar relaciones contextuales entre los registros clínicos del INER.
 
-% 2.2 ENFOQUES CLÁSICOS Y MÉTRICAS DE SIMILITUD LÉXICA
+% 2.2 MÉTODOS CLÁSICOS DE COMPARACIÓN DE REGISTROS
 %
-\section{Enfoques clásicos y métricas de similitud léxica}
+\section{Métodos clásicos de comparación de registros}
 
-Históricamente, el tratamiento del ligado de registros ha dependido de la comparación sintáctica de cadenas de caracteres (\textit{strings}). Estos métodos, se dividen principalmente en métricas basadas en edición, comparadores de caracteres y métodos basados en tokens. Su objetivo es cuantificar la discrepancia entre dos cadenas para decidir si representan un mismo valor.
+Históricamente, el tratamiento del ligado de registros ha dependido de la comparación sintáctica de cadenas de caracteres (\textit{strings}). Estos métodos se dividen principalmente en métricas basadas en edición, comparadores de caracteres y métodos basados en $q$-gramas. Su objetivo es cuantificar la discrepancia entre dos cadenas para decidir si representan un mismo valor.
 
-\subsection{Métricas basadas en edición y comparadores}
-
-\paragraph{Distancia de Levenshtein.}
+\subsection{Distancia de Levenshtein}
 La distancia de Levenshtein~\cite{levenshtein1966} cuantifica la diferencia entre dos cadenas como el número mínimo de inserciones, eliminaciones o sustituciones de caracteres necesarias para transformar una en la otra. Para expresar el resultado como una similitud en el intervalo $[0,1]$, la distancia puede dividirse entre la longitud de la cadena más larga y restarse de 1; de este modo, una similitud de 1 indica una coincidencia exacta.
 
 Una variante relevante es la distancia de Damerau-Levenshtein~\cite{damerau1964}, que incorpora la transposición de caracteres adyacentes como una operación elemental. La Tabla~\ref{tab:ejemplo_distancias_edicion} muestra la diferencia entre ambas métricas ante un error común de mecanografía.
@@ -71,7 +69,7 @@ Damerau-Levenshtein
 \end{tabular}
 \end{table}
 
-\paragraph{Índice de Jaro y Jaro-Winkler.}
+\subsection{Índices de Jaro y Jaro-Winkler}
 El índice de Jaro~\cite{jaro1989} mide la similitud entre dos cadenas considerando la cantidad de caracteres coincidentes, su posición relativa y las transposiciones necesarias para alinearlos. Su valor pertenece al intervalo $[0,1]$, donde 1 indica una coincidencia exacta. Jaro-Winkler~\cite{winkler1990} extiende esta medida y otorga mayor peso a las cadenas que comparten los primeros caracteres, una propiedad útil para comparar nombres propios.
 
 La Tabla~\ref{tab:ejemplo_jaro_winkler} ilustra el efecto de esta corrección. Las cadenas \texttt{MARTHA} y \texttt{MARHTA} contienen los mismos caracteres, pero presentan una transposición. Jaro les asigna una similitud alta y Jaro-Winkler la incrementa porque ambas comienzan con el prefijo \texttt{MAR}.
@@ -89,7 +87,7 @@ La Tabla~\ref{tab:ejemplo_jaro_winkler} ilustra el efecto de esta corrección. L
 \midrule
 Jaro
   & Coincidencia de caracteres y transposición entre \texttt{TH} y \texttt{HT}.
-  & Coincidencias: $m=6$
+  & Coincidencias: $c=6$
 
     Transposiciones: $t=1$
 
@@ -114,24 +112,24 @@ Jaro-Winkler
 \end{tabular}
 \end{table}
 
-\paragraph{Métodos basados en $q$-gramas.}
+\subsection{Métodos basados en $q$-gramas}
 Por otro lado, enfoques basados en fragmentos de texto o $q$-gramas~\cite{ukkonen1992} permiten una comparación más flexible al descomponer las cadenas en sub-secuencias de longitud fija, facilitando la identificación de coincidencias parciales incluso cuando la edición acumulada es alta.
 
 \subsection{Modelos probabilísticos y pesos de importancia}
-Más allá de la comparación de una sola cadena, el modelo de Fellegi-Sunter~\cite{fellegi1969} proporcionó la base teórica para combinar múltiples comparaciones de atributos. En este modelo, cada atributo recibe un peso basado en su capacidad de discriminación; por ejemplo, una coincidencia en un apellido poco común tiene un peso mayor que una coincidencia en un nombre frecuente. En contextos textuales, también pueden emplearse técnicas de ponderación de términos como TF-IDF (\textit{Term Frequency-Inverse Document Frequency})~\cite{salton1988}, que permiten identificar qué palabras dentro de un registro son más informativas para el proceso de vinculación.
+Más allá de la comparación de una sola cadena, el modelo de Fellegi-Sunter~\cite{fellegi1969} proporcionó la base teórica para combinar múltiples comparaciones de atributos. En este modelo, cada concordancia en un atributo recibe un peso según su capacidad de discriminación, que puede depender incluso del valor concreto; por ejemplo, una coincidencia en un apellido poco común tiene un peso mayor que una coincidencia en un nombre frecuente. En contextos textuales, también pueden emplearse técnicas de ponderación de términos como TF-IDF (\textit{Term Frequency-Inverse Document Frequency})~\cite{salton1988}, que permiten identificar qué palabras dentro de un registro son más informativas para el proceso de vinculación.
 
 \subsection{Limitaciones de la comparación sintáctica}
 Las métricas sintácticas descritas anteriormente resultan útiles cuando las diferencias entre los registros se limitan a variaciones morfológicas y léxicas en su escritura. Sin embargo, sus comparaciones se derivan principalmente de la coincidencia de caracteres o palabras y no representan explícitamente el significado ni el contexto de la información~\cite{christen2012,barlaug2021}. En consecuencia, dos valores con formas léxicas distintas pueden recibir una similitud baja aun cuando sean semánticamente equivalentes; de manera inversa, dos cadenas similares pueden corresponder a entidades diferentes. En las bases de datos clínicas, la variación de términos, las abreviaturas y la presencia de texto libre acentúan esta limitación. Esta brecha motiva la transición hacia representaciones vectoriales aprendidas con modelos de redes neuronales artificiales para el emparejamiento de entidades~\cite{barlaug2021,li2020}.
 
-% 2.3 EL CAMBIO DE PARADIGMA: APRENDIZAJE PROFUNDO Y MODELOS DE LENGUAJE PRE-ENTRENADOS
+% 2.3 REPRESENTACIONES VECTORIALES DEL LENGUAJE
 
-\section{Aprendizaje profundo y modelos de lenguaje preentrenados}
+\section{Representaciones vectoriales del lenguaje}
 
-Los avances recientes en los modelos con redes neuronales para la resolución de entidades se han beneficiado de la evolución de las representaciones vectoriales en el procesamiento de lenguaje natural (PLN)~\cite{barlaug2021}. A diferencia de las métricas léxicas descritas anteriormente, los \textit{embeddings} densos codifican los datos de entrada en espacios vectoriales continuos, de modo que las medidas de similaridad se calculan sobre esas representaciones; esto permite aprovechar similitudes más allá de coincidencias exactas de caracteres o palabras~\cite{li2020}. Sin embargo, las ventajas del aprendizaje profundo no son uniformes para todos los tipos de datos: el estudio de Mudgal et al.~\cite{mudgal2018} encontró sus principales beneficios en problemas de emparejamiento con registros textuales o ruidosos, mientras que en datos estructurados y limpios los métodos convencionales podían conservar un desempeño competitivo.
+Los avances recientes en los modelos con redes neuronales para el ligado de registros se han beneficiado de la evolución de las representaciones vectoriales en el procesamiento de lenguaje natural (PLN)~\cite{barlaug2021}. A diferencia de las métricas léxicas descritas anteriormente, los \textit{embeddings} densos codifican los datos de entrada en espacios vectoriales continuos, de modo que las medidas de similitud se calculan sobre esas representaciones; esto permite aprovechar similitudes más allá de coincidencias exactas de caracteres o palabras~\cite{li2020}. Sin embargo, las ventajas del aprendizaje profundo no son uniformes para todos los tipos de datos: el estudio de Mudgal et al.~\cite{mudgal2018} encontró sus principales beneficios en problemas de emparejamiento con registros textuales o ruidosos, mientras que en datos estructurados y limpios los métodos convencionales podían conservar un desempeño competitivo.
 
 \subsection{De representaciones dispersas a vectores densos}
 
-Las representaciones tradicionales de texto basadas en conteos, como \textit{Bag of Words} (BoW) y TF-IDF, representan cada documento $d$ mediante un vector cuyas dimensiones corresponden a los términos del vocabulario. Si $V$ es el vocabulario, entonces $d \in \mathbb{R}^{\lvert V\rvert}$, donde $\lvert V\rvert$ es el tamaño del vocabulario. Estas representaciones suelen ser dispersas, ya que un documento típico solo contiene una fracción pequeña de todos los términos posibles~\cite{salton1988}.
+Las representaciones tradicionales de texto basadas en conteos, como \textit{Bag of Words} (BoW) y TF-IDF, representan cada documento mediante un vector $\mathbf{x}$ cuyas dimensiones corresponden a los términos del vocabulario. Si $V$ es el vocabulario, entonces $\mathbf{x} \in \mathbb{R}^{\lvert V\rvert}$, donde $\lvert V\rvert$ es el tamaño del vocabulario. Estas representaciones suelen ser dispersas, ya que un documento típico solo contiene una fracción pequeña de todos los términos posibles~\cite{salton1988}.
 
 Por otra parte, en los modelos de lenguaje clásicos basados en $n$-gramas, el objetivo es estimar la probabilidad condicional de que aparezca una palabra $w_t$ dada la secuencia de las $n-1$ palabras anteriores:
 \[
@@ -142,7 +140,7 @@ En consecuencia, el número de probabilidades condicionales que deben estimarse 
 
 En conjunto, estos enfoques representan las palabras como unidades discretas y dependen de la observación explícita de términos o secuencias particulares. Por ello, tienen dificultades para capturar similitudes semánticas entre palabras relacionadas y generalizar a combinaciones que no aparecen en el corpus.
 
-Esta limitación motivó el desarrollo de modelos de lenguaje con redes neuronales basados en representaciones distribuidas de palabras. Una \textbf{representación distribuida} es una forma de representar una palabra mediante un vector denso de valores reales, donde la información sobre su significado no está almacenada en una sola posición, sino distribuida entre todas sus dimensiones. En el modelo propuesto por Bengio et al.~\cite{bengio2003}, cada palabra $w \in V$ se asocia con un vector continuo $C(w) \in \mathbb{R}^m$. Estos vectores se almacenan en una matriz de embeddings compartida $C \in \mathbb{R}^{\lvert V\rvert \times m}$, donde $m$ es la dimensión de la representación y, usualmente, $m \ll \lvert V\rvert$.
+Esta limitación motivó el desarrollo de modelos de lenguaje con redes neuronales basados en representaciones distribuidas de palabras. Una \textbf{representación distribuida} es una forma de representar una palabra mediante un vector denso de valores reales, donde la información sobre su significado no está almacenada en una sola posición, sino distribuida entre todas sus dimensiones. En el modelo propuesto por Bengio et al.~\cite{bengio2003}, cada palabra $w \in V$ se asocia con un vector continuo $C(w) \in \mathbb{R}^d$. Estos vectores se almacenan en una matriz de embeddings compartida $C \in \mathbb{R}^{\lvert V\rvert \times d}$, donde $d$ es la dimensión de la representación y, usualmente, $d \ll \lvert V\rvert$.
 
 En este modelo, una red neuronal \textit{feedforward} toma los vectores de las $n-1$ palabras previas $(w_{t-n+1}, \ldots, w_{t-1})$, las concatena en un solo vector de entrada y las transforma mediante capas con parámetros aprendibles para obtener a la salida un vector que asigna una puntuación $y_i$ a cada palabra $i$ del vocabulario. La probabilidad condicional de la siguiente palabra se calcula entonces mediante la función \textit{softmax}:
 
@@ -155,67 +153,225 @@ Al entrenar la red para predecir la siguiente palabra, los gradientes ajustan si
 
 Sin embargo, este enfoque presentaba dos limitaciones computacionales severas: el cálculo del denominador en la función \textit{softmax} escala linealmente con el tamaño del vocabulario $\mathcal{O}(\lvert V\rvert)$ en cada paso, y la capa de entrada exige fijar un tamaño de ventana $n-1$ rígido y de corto alcance.
 
-Para resolver la ineficiencia computacional del entrenamiento, Word2Vec~\cite{mikolov2013} simplificó la arquitectura al eliminar la capa oculta no lineal e introducir métodos de estimación eficiente como \textit{Negative Sampling}. A través de sus arquitecturas \textit{Continuous Bag-of-Words} (CBOW) y \textit{Skip-gram}, el modelo aprende vectores estáticos aprovechando contextos locales. Complementariamente, GloVe~\cite{pennington2014} logró capturar estadísticas globales al factorizar la matriz de co-ocurrencia palabra-palabra del corpus completo.
+\subsection{\textit{Embeddings} de palabras}
+\label{sec:embeddings_palabras}
+Para resolver la ineficiencia computacional del entrenamiento, Word2Vec~\cite{mikolov2013} simplificó la arquitectura al eliminar la capa oculta no lineal. A través de sus arquitecturas \textit{Continuous Bag-of-Words} (CBOW) y \textit{Skip-gram}, el modelo aprende vectores estáticos aprovechando contextos locales; para evitar el costo de la \textit{softmax} completa, emplea métodos de estimación eficiente como la \textit{softmax} jerárquica y, posteriormente, el muestreo negativo (\textit{Negative Sampling})~\cite{mikolov2013b}. En lugar de normalizar la probabilidad sobre todo el vocabulario, el muestreo negativo sustituye el objetivo original por una tarea de clasificación binaria: el modelo aprende, mediante regresión logística, a distinguir la palabra de contexto observada de un número reducido $k$ de palabras muestreadas de una distribución de ruido, que actúan como ejemplos negativos. Esta idea de aprender a partir del contraste entre un ejemplo positivo y un subconjunto de ejemplos negativos es el principio en el que se basan las técnicas de aprendizaje contrastivo descritas en la Sección~\ref{sec:aprendizaje_contrastivo}.
 
-No obstante, estos modelos asignan un único vector fijo a cada forma léxica en el vocabulario, por lo que las palabras fuera del vocabulario (OOV, por sus siglas en inglés) o aquellas con errores tipográficos no pueden representarse directamente mediante un vector de palabra aprendido. FastText~\cite{bojanowski2017} mitigó esta deficiencia al descomponer cada palabra $w$ en un conjunto de $n$-gramas de caracteres $G_w$. La representación final de la palabra se construye mediante la suma de los vectores de sus fragmentos de caracteres:
+Complementariamente, GloVe~\cite{pennington2014} logró capturar estadísticas globales al factorizar la matriz de co-ocurrencia palabra-palabra del corpus completo. No obstante, estos modelos asignan un único vector fijo a cada forma léxica en el vocabulario, por lo que las palabras fuera del vocabulario (OOV, por sus siglas en inglés) o aquellas con errores tipográficos no pueden representarse directamente mediante un vector de palabra aprendido. FastText~\cite{bojanowski2017} mitigó esta deficiencia al descomponer cada palabra $w$ en un conjunto de $n$-gramas de caracteres $G_w$, que incluye además la propia palabra como una secuencia especial. La representación final de la palabra se construye mediante la suma de los vectores de estos elementos:
 \[
-v_w = z_w + \sum_{g \in G_w} z_g,
+v_w = \sum_{g \in G_w} z_g,
 \]
-donde $z_w$ es el vector de la palabra completa y $z_g$ es el vector
-asociado al $n$-grama de caracteres $g$. Esta aproximación resulta fundamental en tareas donde la variabilidad morfológica o la presencia de ruido sintáctico y tipográfico es elevada.
+donde $z_g$ es el vector asociado al elemento $g$ de $G_w$, ya sea un $n$-grama de caracteres o la palabra completa. Esta aproximación resulta fundamental en tareas donde la variabilidad morfológica o la presencia de ruido sintáctico y tipográfico es elevada.
 
 
+\subsection{Modelos recurrentes y representaciones contextualizadas}
 A pesar de estos avances, los modelos como Word2Vec, GloVe y FastText producen representaciones \textbf{vectoriales estáticas}, es decir, una vez finalizado el entrenamiento, cada término se asocia con un único vector fijo, ignorando el contexto específico de la secuencia en la que se encuentra y dificultando la distinción de palabras con múltiples significados o funciones según su entorno.
-Los modelos de lenguaje basados en redes neuronales recurrentes (RNN) y unidades LSTM (\textit{Long Short-Term Memory}) introdujeron un estado oculto dinámico $h_t$ que se actualiza secuencialmente a medida que procesa la cadena de texto, eliminando la restricción de la ventana fija de contexto. Arquitecturas como ELMo~\cite{peters2018} aprovecharon LSTM bidireccionales para generar vectores contextualizados, de modo que la representación de un token incorpora información de los elementos que lo preceden y lo siguen en la secuencia.
+Los modelos de lenguaje basados en redes neuronales recurrentes (RNN) y unidades LSTM (\textit{Long Short-Term Memory})~\cite{hochreiter1997} introdujeron un estado oculto dinámico $h_t$ que se actualiza secuencialmente a medida que procesa la cadena de texto, eliminando la restricción de la ventana fija de contexto. Arquitecturas como ELMo~\cite{peters2018} aprovecharon LSTM bidireccionales para generar vectores contextualizados, de modo que la representación de un token incorpora información de los elementos que lo preceden y lo siguen en la secuencia.
 
-Si bien los modelos recurrentes lograron capturar el contexto dinámico, su procesamiento estrictamente secuencial impide la paralelización del entrenamiento en hardware moderno. Además, al procesar secuencias extensas, sufren el problema del desvanecimiento del gradiente (\textit{vanishing gradient}), lo que ocasiona una degradación progresiva en el flujo de información a largo plazo. Esta limitación motivó la búsqueda de arquitecturas alternativas a la recurrencia y condujo al desarrollo de modelos con arquitecturas basadas enteramente en mecanismos de atención.
+Si bien los modelos recurrentes lograron modelar el orden de la secuencia y generar representaciones contextualizadas, su cálculo es inherentemente secuencial: el estado $h_t$ depende de $h_{t-1}$, por lo que los tokens de una secuencia deben procesarse uno tras otro y el cálculo no puede paralelizarse dentro de cada secuencia~\cite{vaswani2017}. Además, las RNN simples sufren el problema del desvanecimiento del gradiente (\textit{vanishing gradient}) al procesar secuencias extensas; las LSTM lo atenúan mediante celdas de memoria y compuertas~\cite{hochreiter1997}, aunque la información de dependencias de largo alcance aún tiende a degradarse. Estas limitaciones motivaron el desarrollo de arquitecturas basadas enteramente en mecanismos de atención, capaces de procesar todas las posiciones de una secuencia de manera simultánea.
 
-\subsection{La arquitectura Transformer y el mecanismo de atención}
-La arquitectura Transformer, propuesta por Vaswani et al.~\cite{vaswani2017}, estableció un modelo de procesamiento de secuencias basado exclusivamente en mecanismos de atención, prescindiendo de estructuras recurrentes y convolucionales. Una de sus operaciones centrales es la atención de producto punto escalado (\textit{Scaled Dot-Product Attention}). En el caso de la autoatención, las representaciones de una misma secuencia se proyectan linealmente en tres matrices: consultas ($Q$), claves ($K$) y valores ($V$). La salida se calcula como una suma ponderada de los valores, donde los pesos reflejan la compatibilidad entre cada consulta y las claves:
+% 2.4 LA ARQUITECTURA TRANSFORMER Y LOS MODELOS DE LENGUAJE PREENTRENADOS
 
+\section{La arquitectura Transformer y los modelos de lenguaje preentrenados}
+\label{sec:transformer}
+La arquitectura Transformer, propuesta por Vaswani et al.~\cite{vaswani2017}, estableció un modelo de procesamiento de secuencias basado exclusivamente en mecanismos de atención, prescindiendo de estructuras recurrentes y convolucionales. En su formulación original, diseñada para traducción automática, se compone de un codificador (\textit{encoder}), que transforma la secuencia de entrada en representaciones contextuales, y de un decodificador (\textit{decoder}), que genera la secuencia de salida a partir de ellas (Figura~\ref{fig:transformer_vaswani}). Los modelos de lenguaje preentrenados empleados en esta tesis (Sección~\ref{sec:plms}) utilizan únicamente el encoder, por lo que el resto de esta sección se centra en él.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{Figuras/transformer_vaswani.png}
+\caption{Arquitectura original del Transformer: el encoder (izquierda) y el decoder (derecha) se componen cada uno de $N$ bloques apilados. Tomada de Vaswani et al.~\cite{vaswani2017}.}
+\label{fig:transformer_vaswani}
+\end{figure}
+
+\subsection{Representación de entrada y codificación posicional}
+\label{sec:codificacion_posicional}
+Una secuencia de $L$ tokens se representa inicialmente mediante una matriz de \textit{embeddings} $E\in\mathbb{R}^{L\times d}$, cuya fila $t$ es el vector aprendido del token en la posición $t$ y donde $d$ es la dimensión del modelo. A diferencia de una RNN, el Transformer no recorre la secuencia token por token: la atención, descrita a continuación, procesa todas las posiciones de manera simultánea y no distingue su orden, de modo que, si se permutan los tokens de entrada, sus salidas simplemente se permutan de la misma forma. Para recuperar la información de orden, a cada \textit{embedding} se le suma un vector que codifica su posición:
+\[
+X = E + P,
+\]
+donde $P\in\mathbb{R}^{L\times d}$ es la codificación posicional (\textit{positional encoding}). Vaswani et al. emplean funciones sinusoidales de distintas frecuencias,
+\[
+P_{t,2i}=\sin\!\left(\frac{t}{10000^{2i/d}}\right),\qquad
+P_{t,2i+1}=\cos\!\left(\frac{t}{10000^{2i/d}}\right),
+\]
+y reportan resultados prácticamente idénticos con \textit{embeddings} posicionales aprendidos, que es la alternativa adoptada por BERT y sus derivados~\cite{devlin2019}, incluidos los modelos empleados en esta tesis. En ambos casos, la codificación posicional se suma una sola vez, a la entrada del primer bloque, y es la que permite al Transformer prescindir de la recurrencia sin perder el orden de la secuencia.
+
+\subsection{Mecanismo de autoatención}
+\label{sec:autoatencion}
+A partir de $X$, cada token se proyecta linealmente en tres representaciones:
+\[
+Q = XW^{Q},\qquad K = XW^{K},\qquad V = XW^{V},
+\]
+donde $W^{Q},W^{K}\in\mathbb{R}^{d\times d_k}$ y $W^{V}\in\mathbb{R}^{d\times d_v}$ son matrices de parámetros aprendidas durante el entrenamiento. De manera intuitiva, la fila $t$ de $Q$ (consulta) expresa qué información busca el token $t$; la de $K$ (clave), frente a qué consultas resulta relevante; y la de $V$ (valor), qué información aporta. Como las tres provienen de la misma secuencia, este mecanismo se denomina autoatención (\textit{self-attention}). Es importante distinguir que $Q$, $K$ y $V$ no son parámetros del modelo: se recalculan para cada secuencia de entrada, mientras que lo aprendido reside en las matrices $W^{Q}$, $W^{K}$ y $W^{V}$.
+
+La operación central del Transformer es la atención de producto punto escalado (\textit{Scaled Dot-Product Attention}):
 \begin{equation}
 \text{Attention}(Q, K, V) = \text{softmax}\!\left(\frac{Q K^\top}{\sqrt{d_k}}\right) V
 \label{eq:scaled_dot_product_attention}
 \end{equation}
+El producto $QK^\top\in\mathbb{R}^{L\times L}$ mide la compatibilidad entre cada consulta y todas las claves; la función \textit{softmax}, aplicada por filas, convierte estas puntuaciones en pesos no negativos que suman uno, y la salida de cada token es la suma de los valores ponderada por dichos pesos. Así, la representación resultante de cada token incorpora información de todos los elementos de la secuencia, independientemente de la distancia que los separe, y todas las posiciones se calculan simultáneamente mediante productos de matrices. El factor $\sqrt{d_k}$ corrige la escala de los productos punto: si las componentes de una consulta y una clave son variables independientes con media cero y varianza uno, su producto punto tiene varianza $d_k$, y para valores grandes de $d_k$ estas magnitudes llevarían a la \textit{softmax} a regiones con gradientes extremadamente pequeños~\cite{vaswani2017}.
 
-donde $d_k$ es la dimensionalidad de las claves. El factor $\sqrt{d_k}$ evita que los productos punto alcancen magnitudes que saturen la función \textit{softmax} y produzcan gradientes demasiado pequeños. Esta operación permite calcular representaciones contextuales al ponderar la relevancia de cada token respecto de los demás elementos de la secuencia.
-
-El Transformer emplea además atención multicabeza (\textit{Multi-Head Attention}), que ejecuta varias operaciones de atención en paralelo sobre proyecciones lineales distintas de $Q$, $K$ y $V$, y concatena sus resultados:
-
+\subsection{Atención multicabeza}
+En lugar de una sola función de atención, el Transformer ejecuta $h$ de ellas en paralelo, cada una con sus propias matrices de proyección,
+\[
+\text{head}_i = \text{Attention}\!\left(XW_i^{Q},\, XW_i^{K},\, XW_i^{V}\right),\qquad i=1,\dots,h,
+\]
+y combina sus resultados mediante la atención multicabeza (\textit{Multi-Head Attention}):
 \begin{equation}
-\text{MultiHead}(Q, K, V) = \text{Concat}(\text{head}_1, \dots, \text{head}_h) W^O
+\text{MultiHead}(X) = \text{Concat}(\text{head}_1, \dots, \text{head}_h)\, W^{O}
 \label{eq:multihead}
 \end{equation}
-
-donde cada $\text{head}_i = \text{Attention}(Q W_i^Q, K W_i^K, V W_i^V)$ aplica la ecuación~\ref{eq:scaled_dot_product_attention}. En registros tabulares serializados, la combinación multicabeza de la ecuación~\ref{eq:multihead} permite que los tokens asociados con distintos atributos y valores intercambien información dentro de una representación contextual conjunta~\cite{li2020}.
-
-La Figura~\ref{fig:transformer_attention} ilustra ambos mecanismos: la atención escalada y su composición en varias cabezas paralelas.
+donde $W^{O}\in\mathbb{R}^{h d_v\times d}$ es otra matriz aprendida. Con $d_k=d_v=d/h$, el costo computacional total es similar al de una sola cabeza de dimensión completa. Según Vaswani et al., esta división permite al modelo atender conjuntamente a información de distintos subespacios de representación en distintas posiciones, algo que una sola cabeza inhibe al promediar~\cite{vaswani2017}. En BERT-base, por ejemplo, $d=768$ y $h=12$, de modo que cada cabeza opera en dimensión $d_k=64$. En registros tabulares serializados, la autoatención permite que los tokens asociados con distintos atributos y valores intercambien información dentro de una representación contextual conjunta~\cite{li2020}. La Figura~\ref{fig:transformer_attention} ilustra ambos mecanismos.
 \input{Figuras/transformer_attention}
 
-La atención multicabeza se organiza en bloques de encoder. Cada bloque aplica la atención y después una red \textit{feed-forward}, y rodea ambas subcapas con una conexión residual y una normalización de capa:
+\subsection{Bloque del encoder}
+El encoder está formado por $N$ bloques idénticos apilados ($N=6$ en el modelo original y $N=12$ en BERT-base). Cada bloque contiene dos subcapas: la atención multicabeza y una red \textit{feed-forward} que se aplica de forma independiente a cada posición,
 \[
-\mathbf{H}' = \operatorname{LayerNorm}\!\left(\mathbf{H} + \operatorname{MultiHead}(\mathbf{H})\right),
-\qquad
-\mathbf{H}'' = \operatorname{LayerNorm}\!\left(\mathbf{H}' + \operatorname{FFN}(\mathbf{H}')\right).
+\operatorname{FFN}(\mathbf{x}) = \max(0,\, \mathbf{x}W_1 + b_1)\,W_2 + b_2,
 \]
-Como la atención no incorpora por sí misma el orden de la secuencia, la codificación posicional se suma a las representaciones de entrada. La Figura~\ref{fig:transformer_encoder_block} resume este bloque.
+que BERT emplea con la activación GELU en lugar de ReLU~\cite{devlin2019}. Cada subcapa se rodea con una conexión residual seguida de una normalización de capa. Si $\mathbf{H}^{(\ell-1)}$ denota la entrada del bloque $\ell$, con $\mathbf{H}^{(0)}=X$,
+\[
+\mathbf{H}' = \operatorname{LayerNorm}\!\left(\mathbf{H}^{(\ell-1)} + \operatorname{MultiHead}(\mathbf{H}^{(\ell-1)})\right),
+\qquad
+\mathbf{H}^{(\ell)} = \operatorname{LayerNorm}\!\left(\mathbf{H}' + \operatorname{FFN}(\mathbf{H}')\right).
+\]
+La salida del último bloque, $\mathbf{H}^{(N)}\in\mathbb{R}^{L\times d}$, contiene una representación contextual de cada token de la secuencia. La Figura~\ref{fig:transformer_encoder_block} resume esta estructura.
 \input{Figuras/transformer_encoder_block}
 
-\subsection{Modelos de lenguaje preentrenados (PLMs)}
-La aplicación de Transformers a tareas de procesamiento de lenguaje natural se fortaleció mediante el preentrenamiento sobre corpus textuales de gran escala. Modelos como BERT (\textit{Bidirectional Encoder Representations from Transformers})~\cite{devlin2019} aprenden representaciones bidireccionales resolviendo una tarea de aprendizaje auto-supervisado y posteriormente pueden adaptarse a tareas específicas mediante ajuste fino (\textit{fine-tuning}). RoBERTa~\cite{liu2019} mostró que modificaciones en los datos, los hiperparámetros y el procedimiento de preentrenamiento podían mejorar el desempeño de este tipo de modelos.
+En resumen, los parámetros que se ajustan durante el entrenamiento son los \textit{embeddings} de tokens y de posición; las matrices $W_i^{Q}$, $W_i^{K}$, $W_i^{V}$ y $W^{O}$ de cada bloque; los parámetros $W_1$, $b_1$, $W_2$ y $b_2$ de la red \textit{feed-forward}, y los de las normalizaciones de capa. Las matrices $Q$, $K$, $V$ y los pesos de atención, en cambio, se calculan en cada pasada a partir de la entrada. Estos parámetros son los que el preentrenamiento inicializa y el ajuste fino adapta a cada tarea, como se describe a continuación.
 
-La Figura~\ref{fig:bert_pretraining} ilustra los dos objetivos de pre-entrenamiento de BERT: el enmascaramiento de tokens y la predicción de la siguiente oración.
+\subsection{Preentrenamiento y ajuste fino}
+\label{sec:plms}
+La aplicación de Transformers a tareas de procesamiento de lenguaje natural se fortaleció mediante el preentrenamiento sobre corpus textuales de gran escala. Modelos como BERT (\textit{Bidirectional Encoder Representations from Transformers})~\cite{devlin2019} aprenden representaciones bidireccionales resolviendo dos tareas autosupervisadas. En el modelo de lenguaje enmascarado (MLM, \textit{Masked Language Model}), inspirado en la tarea \textit{Cloze}, se selecciona al azar el 15\% de los tokens de cada secuencia y el modelo debe predecirlos a partir del contexto a ambos lados; de los tokens seleccionados, el 80\% se sustituye por el token especial \texttt{[MASK]}, el 10\% por un token aleatorio y el 10\% restante se conserva sin cambios, con el fin de reducir la discrepancia con el ajuste fino, donde \texttt{[MASK]} no aparece. En la predicción de la siguiente oración (NSP, \textit{Next Sentence Prediction}), el modelo recibe dos segmentos A y B y decide si B es la continuación real de A, lo cual ocurre en el 50\% de los ejemplos. Posteriormente, el modelo puede adaptarse a tareas específicas mediante ajuste fino (\textit{fine-tuning}), en el que se actualizan todos sus parámetros~\cite{devlin2019}.
+
+La Figura~\ref{fig:bert_pretraining} ilustra los dos objetivos de preentrenamiento de BERT: el enmascaramiento de tokens y la predicción de la siguiente oración.
 \input{Figuras/bert_pretraining}
 
-En esta tesis, los modelos preentrenados proporcionan el punto de partida para procesar las representaciones textuales de los registros del INER. El ajuste posterior adapta estos modelos a las dos tareas del sistema: construir un espacio métrico para la recuperación de candidatos y clasificar los pares de registros formados a partir de ellos.
+La entrada de BERT se tokeniza en subpalabras mediante WordPiece, con un vocabulario de 30,000 unidades, de modo que una palabra desconocida o con errores tipográficos se descompone en fragmentos conocidos en lugar de quedar fuera del vocabulario, de forma análoga a los $n$-gramas de FastText. Cada secuencia comienza con el token especial \texttt{[CLS]}, cuyo estado oculto final se utiliza como representación agregada de la secuencia en tareas de clasificación, y los segmentos se separan con \texttt{[SEP]}. La representación de entrada de cada token es la suma de tres \textit{embeddings}: el del token, el de segmento, que indica si pertenece al segmento A o al B, y el de posición~\cite{devlin2019}. A diferencia de la codificación sinusoidal (Sección~\ref{sec:codificacion_posicional}), la posición se aprende usando una tabla indexada: el orden sigue determinado por la secuencia, pero el vector asociado a cada posición se ajusta durante el preentrenamiento. En consecuencia, el modelo solo dispone de vectores para las posiciones vistas durante el preentrenamiento, lo que fija una longitud máxima de 512 tokens por secuencia.
 
-La Figura~\ref{fig:pretraining_finetuning} resume este paradigma de pre-entrenamiento y ajuste fino.
+RoBERTa~\cite{liu2019} mostró que BERT estaba considerablemente subentrenado y mejoró su desempeño al entrenar por más tiempo, con más datos y lotes más grandes, aplicar un enmascaramiento dinámico y eliminar la tarea NSP. En esta tesis, los modelos preentrenados proporcionan el punto de partida para procesar las representaciones textuales de los registros del INER. En particular, se emplean BETO~\cite{canete2020}, un modelo BERT preentrenado sobre un corpus en español de alrededor de 3 mil millones de palabras, con un vocabulario de 32,000 subpalabras construido mediante SentencePiece, y entrenado con enmascaramiento dinámico y de palabra completa (\textit{whole word masking}), y un modelo RoBERTa preentrenado sobre corpus biomédicos y clínicos en español~\cite{carrino2021}. El ajuste posterior, cuyo esquema general se resume en la Figura~\ref{fig:pretraining_finetuning}, adapta estos modelos a las dos tareas del sistema: \textbf{construir un espacio métrico} para la recuperación de candidatos y \textbf{clasificar los pares de registros} formados a partir de ellos.
 \input{Figuras/pretraining_finetuning}
 
 
-% 2.4 ESTADO DEL ARTE EN LIGADO DE REGISTROS NEURONAL (SBERT Y Ditto)
+% 2.5 LIGADO DE REGISTROS COMO APRENDIZAJE MÉTRICO
 
-\section{Estado del arte en ligado de registros}
+\section{Ligado de registros como aprendizaje métrico}
+\label{sec:aprendizaje_metrico}
+
+Esta sección formaliza el ligado de registros como un problema de aprendizaje métrico y describe las funciones de pérdida con las que se aprende el espacio de representación.
+
+\subsection{Formulación del problema}
+
+El aprendizaje métrico busca construir un espacio de representación en el que la cercanía entre dos objetos refleje una relación relevante para la tarea a resolver~\cite{kulis2013}. En el ligado de registros entre dos bases de datos $A$ y $B$, con $n=|A|$ y $m=|B|$ como el número de registros respectivos, la tarea consiste en determinar si la cercanía de dos registros en el espacio indica que corresponden a la misma entidad. La Figura~\ref{fig:espacio_metrico} ilustra esta idea: los registros de un mismo paciente quedan próximos en el espacio de representación, mientras que los de pacientes distintos quedan alejados.
+\input{Figuras/espacio_metrico}
+
+Sea $e(\cdot)$ la función que asigna a cada registro el identificador de la entidad a la que pertenece, de modo que $e(a)=e(b)$ indica que $a\in A$ y $b\in B$ son en realidad la misma entidad. Asimismo, sea $\sigma$ la función que transforma un registro tabular en una secuencia textual serializada $x$ y sea $\mathcal{X}=\sigma(A)\cup\sigma(B)$ el conjunto de las secuencias serializadas de los registros de ambas bases.
+
+Así, para dos registros $a\in A$ y $b\in B$, se define
+\[
+x_a=\sigma(a),
+\qquad
+x_b=\sigma(b).
+\]
+
+Entonces, la tarea de ligado de registros puede expresarse como un problema de aprendizaje métrico: dado un par de secuencias $(x_a,x_b)\in\mathcal{X}\times\mathcal{X}$, con $a\in A$ y $b\in B$, determinar si $e(a)=e(b)$.
+
+
+Para ello, se busca una función parametrizada
+\[
+f_\theta:\mathcal{X}\longrightarrow\mathbb{R}^{d},
+\]
+que asigne a cada secuencia serializada un vector de dimensión fija y cuyos parámetros $\theta$ se ajusten de modo que la cercanía entre vectores refleje la pertenencia a una misma entidad. La función $f_\theta$ actúa así como un codificador de los registros, que transforma el espacio de entrada en un espacio de representación. En consecuencia,
+\[
+\mathbf{z}_a=f_\theta(x_a),
+\qquad \text{y} \qquad
+\mathbf{z}_b=f_\theta(x_b).
+\]
+son representaciones vectoriales densas de los registros $a$ y $b$, respectivamente, en un espacio de representación de dimensión $d$. La función $f_\theta$ se aprende a partir de registros cuya entidad es conocida, es decir, para los que se dispone de $e(\cdot)$: los registros que comparten entidad indican qué representaciones deben quedar próximas, y la tarea objetivo es que la geometría del espacio refleje la relación entre las entidades representadas.
+
+La función $f_\theta$ no constituye por sí misma el espacio de representación; este corresponde al conjunto imagen
+\[
+\mathcal{Z}_\theta
+=f_\theta(\mathcal{X})
+=\bigl\{\,f_\theta(x)\in\mathbb{R}^{d} \;\big|\; x\in\mathcal{X}\,\bigr\}
+\subseteq\mathbb{R}^{d},
+\]
+
+cuya geometría depende de los parámetros aprendidos $\theta$. Cada elemento $\mathbf{z}\in\mathcal{Z}_\theta$ es, por tanto, un \textit{embedding} a nivel de registro: una representación vectorial densa y aprendida que sintetiza la información contextual capturada por el modelo a partir de la secuencia serializada. En este trabajo, $f_\theta$ se implementa mediante una red neuronal con arquitectura Transformer que, a diferencia de las representaciones estáticas de palabras descritas previamente, permite que estos vectores representen registros completos y dependan tanto de su contenido como de la estructura proporcionada durante la serialización. De este modo, $\mathbf{z}_a$ y $\mathbf{z}_b$ son representaciones densas de $a$ y $b$, respectivamente, y sus relaciones geométricas codifican la similitud relevante para la tarea de ligado.
+
+Al dotar $\mathcal{Z}_\theta$ con una función de similitud $\operatorname{sim}( \cdot)$, la similitud entre dos entradas puede escribirse como
+
+\begin{equation}
+\operatorname{sim}_\theta(x_a,x_b)
+=\operatorname{sim}\!\left(f_\theta(x_a),f_\theta(x_b)\right)
+=\operatorname{sim}(\mathbf{z}_a,\mathbf{z}_b).
+\label{eq:sim_theta}
+\end{equation}
+
+El entrenamiento procura que dos registros de la misma entidad tengan una similitud alta en este espacio, mientras que los registros de entidades diferentes ocupen posiciones más alejadas:
+
+\[
+e(a)=e(b)\Rightarrow
+\operatorname{sim}_\theta(x_a,x_b)\ \text{alta},
+\qquad
+e(a)\neq e(b)\Rightarrow
+\operatorname{sim}_\theta(x_a,x_b)\ \text{baja}.
+\]
+
+En este enfoque no necesariamente se aprende una función de distancia nueva. En particular, el sistema puede utilizar una medida de similitud conocida y aplicable sobre espacios vectoriales dotados de producto interno, como la similitud coseno, mientras aprende $f_\theta$ para organizar los registros dentro del espacio de representación. Las funciones de pérdida que permiten obtener esta organización se describen a continuación (Sección~\ref{sec:aprendizaje_contrastivo}).
+
+\subsection{Funciones de pérdida contrastivas}
+\label{sec:aprendizaje_contrastivo}
+El entrenamiento de arquitecturas de redes neuronales para el ligado de registros enfrenta un desafío estadístico fundamental: el desbalance extremo de clases. En el producto cartesiano de dos bases de datos, la inmensa mayoría de los pares corresponden a entidades distintas, mientras que las coincidencias reales son escasas. Sin un esquema adecuado de muestreo o ponderación, la contribución de los pares negativos puede dominar el objetivo de entrenamiento. El aprendizaje contrastivo atiende este problema al aprovechar múltiples comparaciones negativas por cada par positivo.
+
+Este enfoque retoma el principio introducido con el muestreo negativo (Sección~\ref{sec:embeddings_palabras}): en lugar de aprender a partir de etiquetas absolutas, el modelo aprende a partir del contraste entre ejemplos positivos y negativos. Aplicado al ligado de registros, el objetivo es organizar el espacio de representación de modo que los registros de una misma entidad queden próximos y los de entidades distintas, separados~\cite{hadsell2006}.
+
+La formulación clásica de este principio es la pérdida contrastiva de Hadsell et al.~\cite{hadsell2006}, definida sobre pares de entradas. Para un par $(x_a,x_b)$, sea $D_\theta=\lVert f_\theta(x_a)-f_\theta(x_b)\rVert_2$ la distancia euclidiana entre sus representaciones y sea $y=1$ si $e(a)=e(b)$ y $y=0$ en otro caso. La pérdida es
+\[
+\mathcal{L}_{\text{cont}}
+=
+y\,\tfrac{1}{2}D_\theta^{2}
++(1-y)\,\tfrac{1}{2}\max\!\left(0,\,m-D_\theta\right)^{2},
+\]
+donde $m>0$ es un margen: los pares de la misma entidad se acercan, mientras que los de entidades distintas solo se penalizan si su distancia es menor que $m$. En la formulación original, la etiqueta $0$ corresponde a los pares similares; aquí se invierte la convención para mantener la de la función $e(\cdot)$. Cada par se evalúa de forma aislada, sin referencia a otros ejemplos.
+
+La pérdida de triplete (\textit{triplet loss}), en la forma empleada por FaceNet~\cite{schroff2015}, compara en cambio distancias relativas. Cada ejemplo es un triplete formado por un ancla $a$, un positivo $b$ con $e(b)=e(a)$ y un negativo $c$ con $e(c)\neq e(a)$, y la pérdida exige que el ancla esté más cerca del positivo que del negativo por al menos un margen $\alpha$:
+\[
+\mathcal{L}_{\text{trip}}
+=
+\max\!\left(0,\ \lVert f_\theta(x_a)-f_\theta(x_b)\rVert_2^{2}-\lVert f_\theta(x_a)-f_\theta(x_c)\rVert_2^{2}+\alpha\right).
+\]
+Reimers y Gurevych evaluaron también esta pérdida como uno de los objetivos de entrenamiento de SBERT~\cite{reimers2019}.
+
+Ambas pérdidas requieren, para cada registro de consulta, ejemplos negativos frente a los cuales contrastarlo. La minería de negativos (\textit{negative mining}) consiste en seleccionar, para cada registro de consulta, ejemplos de entidades distintas que el modelo debe aprender a separar. Cuando se eligen registros especialmente similares a la consulta, pero pertenecientes a una entidad diferente, se denominan negativos difíciles (\textit{hard negatives}). La elección de estos negativos determina la eficacia del entrenamiento: Schroff et al. observaron que los tripletes que ya satisfacen la restricción no contribuyen al aprendizaje y hacen más lenta la convergencia, mientras que elegir siempre los negativos más difíciles puede conducir a malos mínimos locales al inicio del entrenamiento, e incluso a un modelo colapsado. Por ello emplearon negativos semidifíciles (\textit{semi-hard}), más alejados del ancla que el positivo pero todavía dentro del margen~\cite{schroff2015}.
+
+\subsection{\textit{Multiple Negatives Ranking Loss}}
+\label{sec:mnrl}
+Una alternativa eficiente a la selección explícita de negativos es la función de pérdida \textit{Multiple Negatives Ranking Loss} (MNRL)\footnote{Denominación empleada en la biblioteca Sentence-Transformers, con la que se implementa esta pérdida.}, que reduce la necesidad de seleccionar explícitamente un negativo para cada consulta al reutilizar los registros positivos asociados con las demás consultas del lote como negativos en lote (\textit{in-batch negatives}). Esta estrategia fue introducida por Henderson et al.~\cite{henderson2017} para entrenar representaciones destinadas a la recuperación eficiente de respuestas.
+
+Dado un lote de $N$ pares positivos $\{(a_i,b_i)\}_{i=1}^{N}$, se construye la matriz de similitudes $S\in\mathbb{R}^{N\times N}$, con
+\[
+S_{ij}=\operatorname{sim}_\theta(x_{a_i},x_{b_j})/\tau,
+\]
+cuya diagonal contiene los pares positivos y cuyos elementos fuera de la diagonal ($j\neq i$) actúan como negativos. La pérdida es la entropía cruzada sobre cada fila de $S$:
+\begin{equation}
+\mathcal{L}_{\text{MNRL}}
+=
+-\frac{1}{N}\sum_{i=1}^{N}
+\log
+\frac{\exp(S_{ii})}{\sum_{j=1}^{N}\exp(S_{ij})}
+\label{eq:mnrl}
+\end{equation}
+donde $\operatorname{sim}_\theta$ es la similitud inducida por $f_\theta$ (ecuación~\ref{eq:sim_theta}) y $\tau>0$ es un hiperparámetro de temperatura. Los valores pequeños de $\tau$ amplifican las diferencias entre similitudes y producen una distribución más concentrada, mientras que los valores mayores la suavizan. La formulación original de Henderson et al.~\cite{henderson2017} emplea el producto punto sin temperatura; aquí se incorpora el factor $\tau$, como en formulaciones contrastivas posteriores, en las que el aprendizaje se beneficia de representaciones normalizadas y de una temperatura ajustada adecuadamente~\cite{chen2020simclr}. La Figura~\ref{fig:mnrl_matriz} ilustra la construcción de $S$ y la pérdida sobre una de sus filas.
+\input{Figuras/mnrl_matriz_similitud}
+
+Una vez obtenidas las representaciones del lote, calcular $S$ solo requiere una multiplicación de matrices adicional~\cite{henderson2017}. Henderson et al. reportaron además que aumentar el tamaño del lote de 25 a 50 mejoró la precisión P@1 de 48\% a 52\%, pues cada consulta se contrasta con más negativos; Chen et al.~\cite{chen2020simclr} observaron igualmente que el aprendizaje contrastivo se beneficia de lotes más grandes.
+
+Cada registro de consulta se compara así con $N-1$ negativos sin tener que incorporarlos como pares adicionales al lote. Sin embargo, la estrategia supone que $b_j$ representa una entidad distinta de $a_i$ para todo $j\neq i$. Si esta condición no se cumple, una coincidencia real se convierte en un falso negativo y el objetivo empuja erróneamente sus representaciones en direcciones opuestas. Por ello, la composición del lote debe controlar las identidades repetidas. MNRL tampoco excluye el uso complementario de minería de negativos difíciles cuando se requieren ejemplos más informativos.
+
+% 2.6 RECUPERACIÓN DE CANDIDATOS Y CLASIFICACIÓN DE PARES DE REGISTROS (ESTADO DEL ARTE)
+
+\section{Recuperación de candidatos y clasificación de pares de registros}
 \label{sec:estado_arte}
 
 La literatura actual sobre ligado de registros, que con mayor frecuencia se encuentra bajo el nombre de emparejamiento de entidades (\textit{entity matching}), suele organizar el proceso en dos etapas para evitar la evaluación exhaustiva del producto cartesiano $A\times B$, cuyo costo crece como $\mathcal{O}(nm)$: una etapa de filtrado de candidatos, conocida en la literatura como \textit{blocking}, que reduce el producto cartesiano a un conjunto considerablemente menor de pares candidatos procurando conservar todos los que corresponden a la misma entidad, pues una coincidencia descartada ya no puede recuperarse; y una etapa de emparejamiento (\textit{matching}), que decide cuáles de esos pares corresponden a la misma entidad~\cite{mudgal2018,li2020}. Los trabajos basados en aprendizaje profundo se han concentrado principalmente en la segunda etapa: Mudgal et al.~\cite{mudgal2018} exploraron el espacio de diseño de arquitecturas de aprendizaje profundo para el emparejamiento a partir de un conjunto de candidatos previamente obtenido, mientras que Li et al.~\cite{li2020} propusieron Ditto, que formula el emparejamiento como un problema de clasificación de pares de secuencias resuelto mediante modelos de lenguaje preentrenados.
@@ -228,78 +384,23 @@ El ligado de registros puede tratarse de la misma manera, como una tarea de recu
 
 En el emparejamiento de entidades, Li et al.~\cite{li2020} emplearon esta misma arquitectura, con una recuperación basada en representaciones vectoriales, en un caso de estudio sobre la vinculación de registros de empleadores, con dos bases de datos de aproximadamente 789,000 y 412,000 registros. Para reducir el número de pares evaluados por Ditto, entrenaron un modelo Sentence-BERT~\cite{reimers2019} con los datos etiquetados, representaron cada registro mediante un vector denso y seleccionaron, por similitud coseno, los diez registros más similares a cada registro de consulta; únicamente esos pares se sometieron a Ditto. Aunque el modelo Sentence-BERT, con un F1 de 92\%, no podía sustituir a Ditto, la combinación redujo el tiempo total del proceso aproximadamente 3.8 veces respecto de un filtrado de candidatos convencional (de 6.49 a 1.69 horas). Este caso constituye la inspiración directa de la arquitectura desarrollada en esta tesis, cuyos componentes se describen a continuación: un Bi-Encoder para la recuperación de candidatos y un Cross-Encoder para la clasificación de pares de registros.
 
-\subsection{Aprendizaje métrico y Bi-Encoders}
+\subsection{Bi-Encoders}
+\label{sec:biencoder}
+La etapa de recuperación de candidatos requiere codificar cada registro de forma independiente, de modo que su representación pueda calcularse una sola vez y compararse después con la de cualquier otro. Una red siamesa está formada por dos ramas que comparten arquitectura y parámetros, de modo que ambas aplican la misma función de codificación a entradas diferentes~\cite{bromley1993}. Pese a que esta descripción sugiere la existencia de dos redes neuronales, en realidad se trata de una sola; la descripción proviene de la forma en que se entrena. En el trabajo de Bromley et al., la red extrae durante el entrenamiento las características de dos entradas, y su salida se define a partir de la distancia entre las representaciones vectoriales de ambas, no a partir de cada entrada aislada. Que el aprendizaje esté guiado por la relación entre las representaciones de dos entradas es la idea en la que se basan las funciones de pérdida contrastivas~\cite{hadsell2006}, descritas en la Sección~\ref{sec:aprendizaje_contrastivo}.
 
-\paragraph{Aprendizaje métrico.}
-El aprendizaje métrico busca construir un espacio de representación en el que la cercanía entre dos objetos refleje una relación relevante para la tarea a resolver~\cite{kulis2013}. En el ligado de registros entre dos bases de datos $A$ y $B$, con $n=|A|$ y $m=|B|$ como el número de registros respectivos, la tarea corresponde a determinar si dado un conjunto de registros su cercanía en el espacio se puede traducir en una relación de igualdad entre ellos.
+El término Bi-Encoder, introducido por Humeau et al.~\cite{humeau2020} para distinguir esta clase de modelos del Cross-Encoder, indica que los dos elementos de una comparación se codifican por separado, sin exigir que los codificadores compartan parámetros: en su trabajo se emplean dos codificadores que parten de los mismos pesos, pero cuyos parámetros se actualizan por separado durante el ajuste fino, de modo que al final constituyen funciones distintas. En este trabajo, en cambio, un único conjunto de parámetros codifica todos los registros, de modo que el Bi-Encoder constituye además una arquitectura siamesa. Así, la red siamesa constituye el caso particular del Bi-Encoder en el que una sola red, con los mismos parámetros, se aplica a cada entrada. La variante siamesa resulta adecuada para el ligado de registros porque, a diferencia del trabajo de Humeau et al., en el que el contexto de un diálogo y la respuesta candidata desempeñan funciones distintas, el registro de consulta y sus candidatos son entradas de la misma naturaleza: registros de pacientes serializados mediante el mismo procedimiento. Compartir los parámetros garantiza, además, que todos los registros se proyecten en un \textbf{mismo espacio métrico}, independientemente de su base de datos de origen, de modo que cualquiera de ellos puede actuar como consulta frente a las demás bases.
 
-Sea $e(\cdot)$ la función que asigna a cada registro el identificador de la entidad a la que pertenece, de modo que $e(a)=e(b)$ indica que $a\in A$ y $b\in B$ son en realidad la misma entidad. Asimismo, sea $\sigma$ la función que transforma un registro tabular en una secuencia textual serializada $x$ y sea $\mathcal{X}$ el conjunto de todas las secuencias de los registros en el producto cartesiano $A \times B$.
+Sentence-BERT (SBERT), propuesto por Reimers y Gurevych~\cite{reimers2019}, adopta precisamente esta configuración siamesa para adaptar modelos preentrenados como BERT a la obtención de representaciones de secuencias. Cada secuencia se procesa por separado y las representaciones de sus tokens se agregan mediante una operación de \textit{pooling} para obtener un vector de dimensión fija. Formalmente, el codificador puede expresarse como la composición de funciones $f_\theta=p\circ T_\theta$, es decir, $f_\theta(x)=p\!\left(T_\theta(x)\right)$, donde $\circ$ denota el operador de composición, $T_\theta:\mathcal{X}\to\mathbb{R}^{L\times d}$ es el Transformer, que produce la matriz de representaciones contextualizadas de los $L$ tokens de la secuencia (Sección~\ref{sec:transformer}), y $p:\mathbb{R}^{L\times d}\to\mathbb{R}^{d}$ es la operación de \textit{pooling} que las agrega en un único vector. Como $p$ no tiene parámetros, $\theta$ corresponde a los parámetros del Transformer. El mismo codificador se aplica de manera independiente a $x_a$ y $x_b$; sus tokens no interactúan directamente durante esta codificación. La comparación ocurre únicamente después de obtener $\mathbf{z}_a$ y $\mathbf{z}_b$, lo que permite calcular y almacenar cada representación una sola vez. En términos del paradigma descrito en la Sección~\ref{sec:plms}, $T_\theta$ se inicializa con los pesos de un modelo preentrenado y la operación de \textit{pooling} desempeña el papel de cabeza de tarea; los parámetros $\theta$ se ajustan después mediante una pérdida contrastiva (Sección~\ref{sec:aprendizaje_contrastivo}).
 
-Así, para dos registros $a\in A$ y $b\in B$, se define
+Reimers y Gurevych evaluaron tres estrategias de agregación: la media de las representaciones de salida (MEAN), su máximo por dimensión (MAX) y la representación asociada con el token \texttt{[CLS]}. MEAN fue su configuración predeterminada y obtuvo el mejor desempeño en la ablación presentada, aunque las diferencias fueron reducidas bajo el objetivo de clasificación; bajo el objetivo de regresión, la estrategia MAX tuvo un desempeño considerablemente inferior a MEAN y a \texttt{[CLS]}~\cite{reimers2019}. Por esta razón, en este trabajo $p$ corresponde a una operación de \textit{mean pooling}, que promedia las representaciones de los tokens:
 \[
-x_a=\sigma(a),
-\qquad
-x_b=\sigma(b).
+p(\mathbf H)=\frac{1}{L}\sum_{t=1}^{L}\mathbf H_t,
 \]
-
-Entonces, la tarea de ligado de registros puede expresarse como un problema de aprendizaje métrico en el que: dado un par de secuencias $(x_a,x_b) \in \mathcal{X}$, determinar si $e(a)=e(b)$.
-
-
-Un modelo de red neuronal artificial es una función parametrizada
-\[
-f_\theta:\mathcal{X}\longrightarrow\mathbb{R}^{d},
-\]
-que puede proyectar cada registro en un vector de dimensión fija. En ese sentido, la función $f_\theta$ define una transformación del espacio de entrada al espacio de representación actuando como un codificador de los registros. En consecuencia,
-\[
-\mathbf{z}_a=f_\theta(x_a),
-\qquad \text{y} \qquad
-\mathbf{z}_b=f_\theta(x_b).
-\]
-son representaciones vectoriales densas de los registros $a$ y $b$, respectivamente, en un espacio de representación de dimensión $d$. La función $f_\theta$ se aprende a partir de un conjunto de entrenamiento de registros etiquetados como \textit{enlace} o \textit{no enlace}, donde la tarea objetivo es que la geometría del espacio refleje la relación entre las entidades representadas.
-
-La función $f_\theta$ no constituye por sí misma el espacio de representación; este corresponde al conjunto imagen
-\[
-\mathcal{Z}_\theta
-=f_\theta(\mathcal{X})
-=\bigl\{\,f_\theta(x)\in\mathbb{R}^{d} \;\big|\; x\in\mathcal{X}\,\bigr\}
-\subseteq\mathbb{R}^{d},
-\]
-
-cuya geometría depende de los parámetros aprendidos $\theta$. Cada elemento $\mathbf{z}\in\mathcal{Z}_\theta$ es, por tanto, un \textit{embedding} a nivel de registro: una representación vectorial densa y aprendida que sintetiza la información contextual capturada por el modelo a partir de la secuencia serializada. En nuestro caso, el modelo se basa en una arquitectura Transformer que, a diferencia de las representaciones estáticas de palabras descritas previamente, permite que estos vectores representen registros completos y dependan tanto de su contenido como de la estructura proporcionada durante la serialización. De este modo, $\mathbf{z}_a$ y $\mathbf{z}_b$ son representaciones densas de $a$ y $b$, respectivamente, y sus relaciones geométricas codifican la similitud relevante para la tarea de ligado.
-
-Al dotar $\mathcal{Z}_\theta$ con una función de similitud $\operatorname{sim}( \cdot)$, la similitud entre dos entradas puede escribirse como
-
-\[
-\operatorname{sim}_\theta(x_a,x_b)
-=\operatorname{sim}\!\left(f_\theta(x_a),f_\theta(x_b)\right)
-=\operatorname{sim}(\mathbf{z}_a,\mathbf{z}_b).
-\]
-
-El entrenamiento procura que dos registros de la misma entidad tengan una similitud alta en este espacio, mientras que los registros de entidades diferentes ocupen posiciones más alejadas:
-
-\[
-e(a)=e(b)\Rightarrow
-\operatorname{sim}_\theta(x_a,x_b)\ \text{alta},
-\qquad
-e(a)\neq e(b)\Rightarrow
-\operatorname{sim}_\theta(x_a,x_b)\ \text{baja}.
-\]
-
-En este enfoque no necesariamente se aprende una función de distancia nueva. En particular, el sistema puede utilizar una medida de similitud conocida y aplicable sobre espacios vectoriales dotados de producto interno, como la similitud coseno, mientras aprende $f_\theta$ para organizar los registros dentro del espacio de representación. La estrategia de optimización empleada para obtener esta organización se describe posteriormente en la subsección dedicada al aprendizaje contrastivo.
-
-\paragraph{Bi-Encoders y redes siamesas.}
-Una red siamesa está formada por dos ramas que comparten arquitectura y parámetros, de modo que ambas aplican la misma función de codificación a entradas diferentes~\cite{bromley1993}. Pese a que esta descripción sugiere la existencia de dos redes neuronales, en realidad se trata de una sola; la descripción proviene de la forma en que se entrena. En el trabajo de Bromley et al., la red extrae durante el entrenamiento las características de dos entradas, y su salida se define a partir de la distancia entre las representaciones vectoriales de ambas, no a partir de cada entrada aislada. Que el aprendizaje esté guiado por la relación entre las representaciones de dos entradas es la idea en la que se basan las funciones de pérdida contrastivas~\cite{hadsell2006}, descritas en la Sección~\ref{sec:aprendizaje_contrastivo}.
-
-El término Bi-Encoder, introducido por Humeau et al.~\cite{humeau2020} para distinguir esta clase de modelos del Cross-Encoder, indica que los dos elementos de una comparación se codifican por separado, sin exigir que los codificadores compartan parámetros: en su trabajo se emplean dos codificadores que parten de los mismos pesos, pero cuyos parámetros se actualizan por separado durante el ajuste fino, de modo que al final constituyen funciones distintas. En este trabajo, en cambio, un único conjunto de parámetros codifica todos los registros, de modo que el Bi-Encoder constituye además una arquitectura siamesa. Así, la red siamesa constituye el caso particular del Bi-Encoder en el que una sola red, con los mismos parámetros, se aplica a cada entrada, como ocurre en Sentence-BERT~\cite{reimers2019}. La variante siamesa resulta adecuada para el ligado de registros porque, a diferencia del trabajo de Humeau et al., en el que el contexto de un diálogo y la respuesta candidata desempeñan funciones distintas, el registro de consulta y sus candidatos son entradas de la misma naturaleza: registros de pacientes serializados mediante el mismo procedimiento. Compartir los parámetros garantiza, además, que todos los registros se proyecten en un \textbf{mismo espacio métrico}, independientemente de su base de datos de origen, de modo que cualquiera de ellos puede actuar como consulta frente a las demás bases.
-
-Sentence-BERT (SBERT), propuesto por Reimers y Gurevych~\cite{reimers2019}, adapta modelos preentrenados como BERT a esta configuración. Cada secuencia se procesa por separado y las representaciones de sus tokens se agregan mediante una operación de \textit{pooling} para obtener un vector de dimensión fija. Formalmente, el codificador puede expresarse como la composición de funciones $f_\theta=p\circ T_\theta$, es decir, $f_\theta(x)=p\!\left(T_\theta(x)\right)$, donde $\circ$ denota el operador de composición, $T_\theta$ es el Transformer que produce las representaciones contextualizadas de los tokens de entrada y $p$ es la operación de \textit{pooling} que las agrega en un único vector. El mismo codificador se aplica de manera independiente a $x_a$ y $x_b$; sus tokens no interactúan directamente durante esta codificación. La comparación ocurre únicamente después de obtener $\mathbf{z}_a$ y $\mathbf{z}_b$, lo que permite calcular y almacenar cada representación una sola vez.
-
-Reimers y Gurevych evaluaron tres estrategias de agregación: la media de las representaciones de salida (MEAN), su máximo por dimensión (MAX) y la representación asociada con el token \texttt{[CLS]}. MEAN fue su configuración predeterminada y obtuvo el mejor desempeño en la ablación presentada, aunque su ventaja fue reducida bajo el objetivo de clasificación y más clara bajo el objetivo de regresión semántica~\cite{reimers2019}. Por esta razón, en este trabajo $p$ corresponde a una operación de \textit{mean pooling}. La Figura~\ref{fig:bi_encoder_siamese} esquematiza esta codificación independiente de ambos registros mediante pesos compartidos.
+donde $\mathbf H_t\in\mathbb{R}^{d}$ es la fila $t$ de $\mathbf H=T_\theta(x)$. La Figura~\ref{fig:bi_encoder_siamese} esquematiza esta codificación independiente de ambos registros mediante pesos compartidos.
 
 \input{Figuras/bi_encoder_siamese}
 
-\paragraph{Recuperación de candidatos.}
-Una vez codificados los registros, su similitud puede calcularse mediante la similitud o distancia coseno entre sus representaciones. SBERT utiliza esta función para comparar embeddings durante la inferencia en tareas de similitud textual semántica~\cite{reimers2019}. El coseno depende del ángulo entre los vectores y es invariante ante cambios positivos en su magnitud; por tanto, la comparación se basa en la orientación relativa que las representaciones adquieren en el espacio aprendido:
+Una vez codificados los registros, su similitud puede calcularse mediante la similitud o distancia coseno entre sus representaciones. SBERT utiliza esta función para comparar embeddings durante la inferencia en tareas de similitud textual semántica~\cite{reimers2019}. El coseno depende del ángulo entre los vectores y es invariante ante el reescalamiento de los vectores por constantes positivas; por tanto, la comparación se basa en la orientación relativa que las representaciones adquieren en el espacio aprendido:
 
 \[
 \operatorname{sim}_\theta(x_a,x_b)=
@@ -323,7 +424,7 @@ los embeddings normalizados. Entonces,
 =2-2\operatorname{sim}_\theta(x_a,x_b).
 \]
 
-Por lo tanto, sobre embeddings normalizados, maximizar la similitud coseno, maximizar el producto punto y minimizar la distancia euclidiana producen el mismo ordenamiento de vecinos. Esta equivalencia no se extiende a cualquier función de distancia. Por ejemplo, SBERT reportó resultados aproximadamente equivalentes al utilizar la distancia Manhattan negativa, pero se trata de un resultado empírico específico de sus experimentos y no de una identidad matemática general~\cite{reimers2019}. En este trabajo se utiliza la similaridad coseno por su interpretación angular y por su compatibilidad directa con la normalización y la recuperación vectorial.
+Por lo tanto, sobre embeddings normalizados, maximizar la similitud coseno, maximizar el producto punto y minimizar la distancia euclidiana producen el mismo ordenamiento de vecinos. Esta equivalencia no se extiende a cualquier función de distancia. Por ejemplo, SBERT reportó resultados aproximadamente equivalentes al utilizar la distancia Manhattan negativa, pero se trata de un resultado empírico específico de sus experimentos y no de una identidad matemática general~\cite{reimers2019}. En este trabajo se utiliza la similitud coseno por su interpretación angular y por su compatibilidad directa con la normalización y la recuperación vectorial.
 
 De esta forma, para un registro de consulta $a\in A$, la etapa de recuperación permite seleccionar los $K$ registros de $B$ con mayor similitud:
 
@@ -335,12 +436,10 @@ R_K(a)=
 
 Los elementos de $R_K(a)$ son los registros candidatos recuperados.
 
-\paragraph{Eficiencia computacional.}
-Dadas dos bases de datos $A$ y $B$ con $n=|A|$ y $m=|B|$ registros respectivamente, un modelo que procesa conjuntamente cada par del producto cartesiano $A\times B$ requiere $n\cdot m$ evaluaciones completas de la red. En cambio, un Bi-Encoder necesita únicamente $n+m$ codificaciones, porque cada registro se representa una sola vez y los vectores resultantes pueden reutilizarse~\cite{reimers2019}. Una búsqueda exacta todavía puede requerir $n\cdot m$ operaciones de similitud vectorial, aunque estas son considerablemente más económicas que las inferencias de un Transformer. Cuando se emplean índices de búsqueda aproximada de vecinos, la recuperación puede realizarse sin recorrer exhaustivamente toda la base. Finalmente, al conservar solo $K$ candidatos por consulta, la etapa de clasificación posterior evalúa como máximo $n\cdot K$ pares, con $K\ll m$.
+En términos de costo, un modelo que procesa conjuntamente cada par del producto cartesiano $A\times B$ requiere $n\cdot m$ evaluaciones completas de la red, mientras que un Bi-Encoder necesita únicamente $n+m$ codificaciones, porque cada registro se representa una sola vez y su vector puede reutilizarse~\cite{reimers2019}. La comparación exhaustiva sigue implicando $n\cdot m$ similitudes, pero cada una se reduce a un producto punto entre vectores normalizados, cuyo costo es mínimo frente a una inferencia completa del Transformer; además, todas ellas pueden calcularse como un único producto de matrices, una operación altamente paralelizable. Finalmente, al conservar solo $K$ candidatos por consulta, la etapa de clasificación posterior evalúa como máximo $n\cdot K$ pares, con $K\ll m$.
 
-\subsection{Clasificación de pares con Cross-Encoders}
-
-\paragraph{Procesamiento conjunto del par.}
+\subsection{Cross-Encoders}
+\label{sec:crossencoder}
 La etapa de recuperación produce, para cada registro de consulta $a\in A$, un conjunto $R_K(a)\subseteq B$ de registros candidatos. Para cada $b\in R_K(a)$ se forma entonces un par de secuencias serializadas $(x_a,x_b)$. A diferencia del Bi-Encoder, que aplica $f_\theta$ de forma independiente a cada entrada, un Cross-Encoder~\cite{humeau2020} construye una única secuencia conjunta:
 
 \[
@@ -359,13 +458,12 @@ donde $\oplus$ representa la concatenación. Esta secuencia se procesa en una so
 \mathbf H_{a,b}
 =
 T_\phi(x_{a,b})
-\in\mathbb R^{L\times h},
+\in\mathbb R^{L\times d},
 \]
 
-donde $L$ es la longitud total en tokens de la secuencia concatenada y $h$ es la dimensionalidad de los vectores de estado oculto producidos por la última capa del Transformer para cada token (por ejemplo, $h=768$ en arquitecturas tipo BERT-base). En consecuencia, el modelo no produce primero dos embeddings independientes, sino una representación contextualizada que depende simultáneamente de ambos registros.
+donde $L$ es la longitud total en tokens de la secuencia concatenada y $d$ es la dimensión de los estados ocultos de la última capa (por ejemplo, $d=768$ en BERT-base). En consecuencia, el modelo no produce primero dos embeddings independientes, sino una representación contextualizada que depende simultáneamente de ambos registros.
 
-\paragraph{Interacciones cruzadas mediante autoatención.}
-En cada capa del Transformer, las consultas, claves y valores se calculan a partir de todos los tokens de la secuencia conjunta~\cite{vaswani2017,devlin2019}. Si se omiten los tokens especiales para simplificar la notación, la matriz de pesos de atención puede representarse por bloques como
+En cada capa del Transformer, las consultas, claves y valores se calculan, mediante las proyecciones descritas en la Sección~\ref{sec:autoatencion}, a partir de todos los tokens de la secuencia conjunta~\cite{vaswani2017,devlin2019}. Si se omiten los tokens especiales para simplificar la notación, la matriz de pesos de atención puede representarse por bloques como
 
 \[
 \mathbf A
@@ -382,17 +480,16 @@ Aunque estas interacciones son cruzadas entre registros, el mecanismo continúa 
 
 \input{Figuras/cross_encoder_attention_blocks}
 
-\paragraph{Clasificación del par.}
 Ditto aplica esta estrategia al emparejamiento de entidades: serializa los atributos mediante los tokens \texttt{[COL]} y \texttt{[VAL]}, concatena los dos registros y utiliza la representación contextualizada de \texttt{[CLS]} para realizar una clasificación binaria~\cite{li2020}. Sea
 
 \[
 \mathbf h_{a,b}
 =
 \mathbf H_{a,b}^{[\texttt{CLS}]}
-\in\mathbb R^h
+\in\mathbb R^{d}
 \]
 
-la representación final del token \texttt{[CLS]}. El Cross-Encoder produce un logit escalar
+la representación final del token \texttt{[CLS]}. En este trabajo se emplea la formulación equivalente con un único logit escalar: el Cross-Encoder produce
 
 \[
 \ell_\phi(x_a,x_b)
@@ -408,49 +505,21 @@ p_\phi(y_{a,b}=1\mid x_a,x_b)
 \operatorname{sigmoid}\!\left(\ell_\phi(x_a,x_b)\right),
 \]
 
-donde $y_{a,b}=1$ indica que $e(a)=e(b)$. La decisión final se obtiene comparando esta puntuación con un umbral seleccionado sobre datos de validación. La salida debe interpretarse como una probabilidad estimada por el modelo; su calibración no está garantizada únicamente por aplicar la función sigmoide.
+donde $y_{a,b}=1$ indica que $e(a)=e(b)$. Al igual que en el Bi-Encoder, $T_\phi$ se inicializa con los pesos de un modelo preentrenado, y la capa lineal definida por $\mathbf w_\phi$ y $b_\phi$ constituye la cabeza de tarea; todos los parámetros $\phi$ se ajustan con una pérdida de entropía cruzada binaria sobre pares etiquetados. De este modo, el Cross-Encoder define una función sobre pares, $p_\phi:\mathcal{X}\times\mathcal{X}\to[0,1]$, en contraste con el codificador $f_\theta:\mathcal{X}\to\mathbb{R}^d$ del Bi-Encoder, que opera sobre registros individuales. Ambos modelos se supervisan con la misma función $e(\cdot)$: el Bi-Encoder la utiliza para formar los pares de registros que deben quedar próximos, mientras que el Cross-Encoder la recibe como etiqueta binaria explícita de cada par, $y_{a,b}=\mathbf{1}[e(a)=e(b)]$.
 
-\paragraph{Expresividad y costo computacional.}
+La decisión final se obtiene comparando esta puntuación con un umbral seleccionado sobre datos de validación. La salida debe interpretarse como una probabilidad estimada por el modelo; su calibración no está garantizada únicamente por aplicar la función sigmoide. De hecho, las redes neuronales modernas tienden a estar mal calibradas~\cite{guo2017}.
+
 La representación $\mathbf h_{a,b}$ es específica del par: cambia si se sustituye cualquiera de los dos registros. Esta propiedad permite modelar coincidencias, contradicciones y correspondencias finas entre atributos antes de reducir la información a un único vector. En el Bi-Encoder, por el contrario, cada registro debe comprimirse sin conocer el elemento con el que será comparado.
 
-Esta mayor expresividad impide precalcular y reutilizar una representación independiente para cada registro. El Cross-Encoder requiere una inferencia por cada par y su autoatención opera sobre una secuencia de longitud aproximada $L_a+L_b$, con costo cuadrático respecto de esa longitud. Por esta razón se aplica únicamente a los pares formados con los candidatos recuperados previamente: evalúa como máximo $n\cdot K$ pares en lugar de los $n\cdot m$ elementos del producto cartesiano.
+Esta capacidad de modelar la interacción entre ambos registros tiene un costo: impide precalcular y reutilizar una representación independiente para cada registro. El Cross-Encoder requiere una inferencia por cada par y su autoatención opera sobre la secuencia concatenada de longitud $L$, con costo cuadrático respecto de esa longitud. Por esta razón se aplica únicamente a los pares formados con los candidatos recuperados previamente: evalúa como máximo $n\cdot K$ pares en lugar de los $n\cdot m$ elementos del producto cartesiano.
 
 
-% 2.5 ESTRATEGIA DE ENTRENAMIENTO MODERNAS (MNRL y DA)
+% 2.7 AUMENTO DE DATOS EN DOMINIOS TABULARES
 
-\section{Estrategias modernas de optimización: Aprendizaje contrastivo y aumento de datos}
+\section{Aumento de datos en dominios tabulares}
+\label{sec:aumento_datos}
+La robustez del modelo depende de su capacidad para generalizar ante variaciones no observadas durante el entrenamiento. En el contexto de los expedientes clínicos del INER, la información tabular presenta errores tipográficos, campos nulos y discrepancias de formato, que impiden usar los campos de identificación como claves de vinculación confiables.
 
-El entrenamiento de arquitecturas neuronales para el ligado de registros enfrenta un desafío estadístico fundamental: el desbalance extremo de clases. En el producto cartesiano de dos bases de datos, la inmensa mayoría de los pares corresponden a entidades distintas, mientras que las coincidencias reales son escasas. Sin un esquema adecuado de muestreo o ponderación, la contribución de los pares negativos puede dominar el objetivo de entrenamiento. Dos estrategias complementarias ante este problema y la variabilidad de los registros son el aprendizaje contrastivo, que permite aprovechar múltiples comparaciones negativas, y el aumento de datos, que expone al modelo a variaciones sintéticas en la escritura de los registros sin alterar la entidad real a la que corresponden (es decir, conservando su etiqueta de vinculación).
+El aumento de datos busca favorecer la robustez ante estas perturbaciones mediante transformaciones adaptadas al texto. Snippext partió de los operadores habituales de aumento de texto (sustitución, inserción, eliminación e intercambio de tokens), los extendió a fragmentos de texto y propuso MixDA para interpolar las representaciones de los ejemplos originales y aumentados~\cite{miao2020}.
 
-\subsection{Aprendizaje contrastivo y \textit{Multiple Negatives Ranking Loss}}
-\label{sec:aprendizaje_contrastivo}
-El objetivo del aprendizaje contrastivo en la resolución de entidades es construir el espacio de representación de tal forma que los registros de una misma entidad tengan embeddings próximos, mientras que los de entidades diferentes queden separados~\cite{hadsell2006}.
-
-Una formulación eficiente para este propósito es la función de pérdida \textit{Multiple Negatives Ranking Loss} (MNRL). La estrategia de reutilizar como negativos las respuestas pertenecientes a otros ejemplos del mismo lote fue introducida por Henderson et al.~\cite{henderson2017} para entrenar representaciones destinadas a la recuperación eficiente de respuestas. La minería de negativos (\textit{negative mining}) consiste en seleccionar, para cada registro de consulta, ejemplos de entidades distintas que el modelo debe aprender a separar. Cuando se eligen registros especialmente similares a la consulta, pero pertenecientes a una entidad diferente, se denominan negativos difíciles (\textit{hard negatives}). MNRL reduce la necesidad de seleccionar explícitamente un negativo para cada consulta al reutilizar los registros positivos asociados con las demás consultas del lote como negativos en lote (\textit{in-batch negatives}).
-
-Dado un lote de tamaño $M$ compuesto por pares positivos $\{(a_i,b_i)\}_{i=1}^{M}$, la función considera $b_i$ como el registro positivo de la consulta $a_i$ y los elementos $b_j$, con $j\neq i$, como registros negativos. Formalmente:
-
-\begin{equation}
-\mathcal{L}_{\text{MNRL}}
-=
--\frac{1}{M}\sum_{i=1}^{M}
-\log
-\frac{
-\exp\!\left(\operatorname{sim}_\theta(x_{a_i},x_{b_i})/\tau\right)
-}{
-\sum_{j=1}^{M}
-\exp\!\left(\operatorname{sim}_\theta(x_{a_i},x_{b_j})/\tau\right)
-}
-\label{eq:mnrl}
-\end{equation}
-
-donde $\operatorname{sim}_\theta$ es la similitud inducida por el Bi-Encoder y $\tau>0$ es un hiperparámetro de temperatura. Los valores pequeños de $\tau$ amplifican las diferencias entre similitudes y producen una distribución más concentrada, mientras que los valores mayores la suavizan.
-
-Cada registro de consulta se compara así con $M-1$ negativos sin tener que incorporarlos como pares adicionales al lote. Sin embargo, la estrategia supone que $b_j$ representa una entidad distinta de $a_i$ para todo $j\neq i$. Si esta condición no se cumple, una coincidencia real se convierte en un falso negativo y el objetivo empuja erróneamente sus representaciones en direcciones opuestas. Por ello, la composición del lote debe controlar las identidades repetidas. MNRL tampoco excluye el uso complementario de minería de negativos difíciles cuando se requieren ejemplos más informativos.
-
-\subsection{Aumento de datos (\textit{Data Augmentation}) en dominios tabulares}
-La robustez del modelo depende de su capacidad para generalizar ante variaciones no observadas durante el entrenamiento. En el contexto de los expedientes clínicos del INER, la información tabular presenta errores tipográficos, campos nulos y discrepancias de formato, fenómeno referido en este trabajo como ``llaves rotas''.
-
-El aumento de datos busca favorecer la robustez ante estas perturbaciones mediante transformaciones adaptadas al texto. Snippext estudió operadores como la inserción, eliminación, sustitución e intercambio de tokens, además de proponer MixDA para interpolar las representaciones de los ejemplos originales y aumentados~\cite{miao2020}.
-
-En el emparejamiento de entidades, Ditto aplicó este principio a registros serializados mediante la eliminación de fragmentos de tokens, la eliminación de atributos completos y el intercambio del orden de los dos registros del par~\cite{li2020}. Estas transformaciones buscan evitar que el modelo dependa de una única señal y favorecer su robustez ante valores faltantes, tokens ausentes o variaciones en el orden de los atributos. Al aplicarse en aprendizaje supervisado, deben conservar la etiqueta y producir ejemplos plausibles respecto del proceso real de captura; de lo contrario, pueden introducir ruido de etiqueta o favorecer invariancias que no corresponden al dominio. Por tanto, el aumento de datos constituye una hipótesis de regularización cuya utilidad depende de la fidelidad con que las perturbaciones sintéticas representen la variabilidad observada. Su adaptación al dominio clínico y su evaluación experimental se describen en los capítulos posteriores.
+En el emparejamiento de entidades, Ditto aplicó este principio a registros serializados mediante la eliminación y el reordenamiento de fragmentos de tokens, la eliminación y el reordenamiento de atributos completos y el intercambio del orden de los dos registros del par; además, aplicó MixDA para interpolar las representaciones de los ejemplos originales y aumentados, dado que algunos operadores pueden alterar la etiqueta del par~\cite{li2020}. Estas transformaciones buscan evitar que el modelo dependa de una única señal y favorecer su robustez ante valores faltantes, tokens ausentes o variaciones en el orden de los atributos. Al aplicarse en aprendizaje supervisado, deben conservar la etiqueta y producir ejemplos plausibles respecto del proceso real de captura; de lo contrario, pueden introducir ruido de etiqueta o favorecer invariancias que no corresponden al dominio. Por tanto, el aumento de datos constituye una hipótesis de regularización cuya utilidad depende de la fidelidad con que las perturbaciones sintéticas representen la variabilidad observada. Su adaptación al dominio clínico y su evaluación experimental se describen en los capítulos posteriores.

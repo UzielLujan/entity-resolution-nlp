@@ -36,9 +36,9 @@
   \node[op]  (AV)  at (7.8, 0.3) {$\mathbf{A}\mathbf{V}$};
   \node[result] (ctx) at (9.9, 0.3) {Salida contextual};
 
-  \draw[flow] (X.east) -- (Q.west);
-  \draw[flow] (X.east) -- (K.west);
-  \draw[flow] (X.east) -- (V.west);
+  \draw[flow] (X.east) -- node[pos=0.62, above left=-1pt, font=\scriptsize, text=petroleo] {$\mathbf{W}^{Q}$} (Q.west);
+  \draw[flow] (X.east) -- node[pos=0.62, above=-1pt, font=\scriptsize, text=petroleo] {$\mathbf{W}^{K}$} (K.west);
+  \draw[flow] (X.east) -- node[pos=0.62, below left=-1pt, font=\scriptsize, text=petroleo] {$\mathbf{W}^{V}$} (V.west);
   \draw[flow] (Q.east) -- (QK.west);
   \draw[flow] (K.east) -- (QK.west);
   \draw[flow] (QK) -- (scale);
@@ -48,7 +48,6 @@
   \draw[flow] (V.east) -- (AV.west);
   \draw[flow] (AV) -- (ctx);
 
-  \node[font=\scriptsize, text=gray!70, anchor=south] at (1.0, 2.35) {proyecciones lineales};
   \node[font=\scriptsize, text=vinoCIMAT!85, anchor=south] at (7.8, 2.05) {pesos de atención};
 
   % ---------------- (b) Atención multicabeza ----------------
@@ -78,6 +77,6 @@
         label={[font=\scriptsize, text=vinoCIMAT]above:atención escalada en paralelo}] (heads) {};
 
 \end{tikzpicture}
-\caption{Mecanismo de atención en el Transformer. (a) Atención de producto punto escalado: las representaciones de entrada $\mathbf{X}$ se proyectan linealmente en consultas $\mathbf{Q}$, claves $\mathbf{K}$ y valores $\mathbf{V}$; los pesos se obtienen con $\operatorname{softmax}(\mathbf{Q}\mathbf{K}^{\top}/\sqrt{d_k})$ y se usan para ponderar $\mathbf{V}$ y producir la salida contextual. (b) Atención multicabeza: varias cabezas procesan proyecciones distintas en paralelo, sus salidas se concatenan y se proyectan mediante $\mathbf{W}^{O}$.}
+\caption{Mecanismo de atención en el Transformer. (a) Atención de producto punto escalado: las representaciones de entrada $\mathbf{X}$ se proyectan en consultas $\mathbf{Q}$, claves $\mathbf{K}$ y valores $\mathbf{V}$ mediante las matrices aprendidas $\mathbf{W}^{Q}$, $\mathbf{W}^{K}$ y $\mathbf{W}^{V}$; los pesos se obtienen con $\operatorname{softmax}(\mathbf{Q}\mathbf{K}^{\top}/\sqrt{d_k})$ y se usan para ponderar $\mathbf{V}$ y producir la salida contextual. (b) Atención multicabeza: cada cabeza $i$ aplica la operación de (a) con sus propias matrices $\mathbf{W}_i^{Q}$, $\mathbf{W}_i^{K}$ y $\mathbf{W}_i^{V}$; sus salidas se concatenan y se proyectan mediante $\mathbf{W}^{O}$.}
 \label{fig:transformer_attention}
 \end{figure}

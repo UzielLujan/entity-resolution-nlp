@@ -1,4 +1,4 @@
-% Diagrama conceptual de un bloque del encoder Transformer.
+% Diagrama conceptual del encoder Transformer: entrada, codificación posicional y N bloques apilados.
 \providecolor{petroleo}{HTML}{3B5366}
 \providecolor{vinoCIMAT}{HTML}{7A2237}
 
@@ -15,31 +15,47 @@
   ffn/.style={draw=petroleo, fill=petroleo!10, rounded corners=3pt, align=center,
               font=\footnotesize, inner sep=4pt, minimum width=4.8cm, minimum height=0.7cm},
   norm/.style={draw=vinoCIMAT, fill=vinoCIMAT!10, rounded corners=3pt, align=center,
-               font=\footnotesize, inner sep=4pt, minimum width=4.8cm, minimum height=0.7cm}
+               font=\footnotesize, inner sep=4pt, minimum width=4.8cm, minimum height=0.7cm},
+  pe/.style={draw=gray!50, fill=gray!8, rounded corners=3pt, align=center,
+             font=\footnotesize, inner sep=4pt, minimum height=0.7cm}
 ]
-  \node[io]   (in)  at (0, 0)    {Entrada + codificación posicional};
-  \node[attn] (mha) at (0, -1.6) {Multi-Head Attention};
-  \node[norm] (an1) at (0, -3.2) {Add \& Norm};
-  \node[ffn]  (ffn) at (0, -4.8) {Feed-Forward};
-  \node[norm] (an2) at (0, -6.4) {Add \& Norm};
-  \node[io]   (out) at (0, -8.0) {Representaciones de salida};
+  % Entrada: embeddings de tokens más codificación posicional (se suma una sola vez).
+  \node[io]   (emb) at (0, 1.6)  {\textit{Embeddings} de tokens $\mathbf{E}$};
+  \node[circle, draw=gray!65, line width=0.8pt, inner sep=0pt, minimum size=0.45cm,
+        font=\footnotesize] (sum) at (0, 0.4) {$+$};
+  \node[pe, anchor=west] (pos) at (1.2, 0.4) {Codificación posicional $\mathbf{P}$};
 
-  \draw[flow] (in)  -- (mha);
+  \draw[flow] (emb) -- (sum);
+  \draw[flow] (pos.west) -- (sum.east);
+
+  % Bloque del encoder (se repite N veces).
+  \node[attn] (mha) at (0, -1.6) {Atención multicabeza};
+  \node[norm] (an1) at (0, -3.0) {Add \& Norm};
+  \node[ffn]  (ffn) at (0, -4.6) {\textit{Feed-Forward}};
+  \node[norm] (an2) at (0, -6.0) {Add \& Norm};
+  \node[io]   (out) at (0, -8.0) {Representaciones contextuales $\mathbf{H}^{(N)}$};
+
+  \draw[flow] (sum) -- node[pos=0.35, right, font=\scriptsize, text=gray!70] {$\mathbf{X}=\mathbf{E}+\mathbf{P}$} (mha);
   \draw[flow] (mha) -- (an1);
   \draw[flow] (an1) -- (ffn);
   \draw[flow] (ffn) -- (an2);
   \draw[flow] (an2) -- (out);
 
   % Conexiones residuales: rodean cada subcapa por la izquierda.
-  \draw[resid] (0, -0.8) -- (-3.4, -0.8) -- (-3.4, -3.2) -- (an1.west);
-  \draw[resid] (0, -4.0) -- (-3.4, -4.0) -- (-3.4, -6.4) -- (an2.west);
+  \draw[resid] (0, -1.05) -- (-3.0, -1.05) -- (-3.0, -3.0) -- (an1.west);
+  \draw[resid] (0, -3.8) -- (-3.0, -3.8) -- (-3.0, -6.0) -- (an2.west);
 
   \node[font=\scriptsize, text=vinoCIMAT!85, rotate=90, anchor=south]
-    at (-3.7, -2.0) {conexión residual};
+    at (-3.0, -2.05) {conexión residual};
   \node[font=\scriptsize, text=vinoCIMAT!85, rotate=90, anchor=south]
-    at (-3.7, -5.2) {conexión residual};
+    at (-3.0, -4.9) {conexión residual};
+
+  % Marco del bloque apilado N veces.
+  \node[draw=petroleo!70, rounded corners=6pt, line width=0.8pt, fit=(mha)(an2),
+        inner xsep=1.8cm, inner ysep=0.35cm] (block) {};
+  \node[font=\small\bfseries, text=petroleo, anchor=west] at (block.east) {\,$N\times$};
 
 \end{tikzpicture}
-\caption{Bloque del encoder Transformer. La atención multicabeza y la red \textit{feed-forward} se aplican en secuencia; cada subcapa se rodea con una conexión residual y una normalización de capa. La codificación posicional se suma a las representaciones de entrada para conservar información sobre el orden de la secuencia.}
+\caption{Encoder del Transformer, correspondiente a la mitad izquierda de la arquitectura original de Vaswani et al.~\cite{vaswani2017}. La codificación posicional se suma una sola vez a los \textit{embeddings} de tokens, antes del primer bloque. Cada bloque aplica la atención multicabeza y la red \textit{feed-forward} en secuencia, y rodea cada subcapa con una conexión residual y una normalización de capa; el encoder apila $N$ bloques idénticos.}
 \label{fig:transformer_encoder_block}
 \end{figure}

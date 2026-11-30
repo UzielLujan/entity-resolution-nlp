@@ -207,7 +207,7 @@ La Tabla~\ref{tab:biencoder_config} resume la configuración utilizada para el B
 \midrule
 \emph{Backbone} & \textbf{BETO} (BERT-base español, \texttt{dccuchile/bert-base-spanish-wwm-cased}) \\
 Dimensión de salida & 768 \\
-Estrategia de \textit{pooling} & Promedio de las representaciones de la última capa oculta \\
+Estrategia de \textit{pooling} & Promedio de las representaciones de la última capa oculta, excluyendo los tokens de relleno (\textit{padding}) mediante la máscara de atención \\
 Longitud máxima de secuencia & 512 \textit{tokens} \\
 Vocabulario extendido & 7 tokens especiales: \texttt{[BLK\_ID]}, \texttt{[BLK\_CLIN]}, \texttt{[BLK\_GEO]}, \texttt{[BLK\_SOCIO]}, \texttt{[BLK\_ADMIN]}, \texttt{[COL]}, \texttt{[VAL]} \\
 Inicialización tokens & \textit{Warm init}: centroide semántico de palabras ancla en español (ej. \texttt{[BLK\_ID]} $\leftarrow$ \texttt{\{identidad, identificación, paciente, nombre, persona\}}) \\
@@ -230,13 +230,12 @@ La arquitectura admite intercambiar el \emph{backbone} (BETO o RoBERTa-biomedica
 
 \subsection{Función de pérdida: MNRL}
 
-El Bi-Encoder se optimiza con \textbf{Multiple Negatives Ranking Loss (MNRL)}, una función basada en la estrategia de múltiples negativos en lote propuesta por Henderson et al.~\cite{henderson2017}. Dado un lote de $B$ pares positivos $\{(a_i, p_i)\}_{i=1}^B$, se construye la matriz de similitudes $S_{ij} = \text{sim}(\mathbf{e}_{a_i}, \mathbf{e}_{p_j}) / \tau$, donde $\text{sim}$ es la similitud coseno entre embeddings L2-normalizados y $\tau$ es la temperatura. La pérdida es la entropía cruzada:
-
+Los parámetros del Bi-Encoder se ajustan minimizando la función de pérdida \textbf{Multiple Negatives Ranking Loss} (MNRL), basada en la estrategia de múltiples negativos en lote de Henderson et al.~\cite{henderson2017} y descrita en la Sección~\ref{sec:mnrl}. Para un lote de $N$ pares positivos $\{(a_i,b_i)\}_{i=1}^{N}$, con la matriz de similitudes $S_{ij}=\operatorname{sim}_\theta(x_{a_i},x_{b_j})/\tau$, la pérdida es
 \[
-\mathcal{L}_{\text{MNRL}} = -\frac{1}{B}\sum_{i=1}^B \log \frac{\exp(S_{ii})}{\sum_{j=1}^B \exp(S_{ij})}
+\mathcal{L}_{\text{MNRL}}=-\frac{1}{N}\sum_{i=1}^{N}\log\frac{\exp(S_{ii})}{\sum_{j=1}^{N}\exp(S_{ij})}
+\tag{\ref{eq:mnrl}}
 \]
-
-donde la diagonal $S_{ii}$ corresponde al par positivo (ancla $a_i$ con su positivo $p_i$) y el resto $S_{ij}, j \neq i$ son negativos \textit{in-batch}. La temperatura $\tau=0.07$ escala las similitudes para mejorar la separabilidad de clases.
+En este trabajo, $\operatorname{sim}_\theta$ (ecuación~\ref{eq:sim_theta}) es la similitud coseno entre representaciones normalizadas en norma L2: para cada registro de consulta $a_i$, el registro $b_i$ de la misma entidad actúa como positivo, y los demás $N-1$ registros del lote, como negativos.
 
 \subsection{Dataset de entrenamiento y aumentación}
 
@@ -274,11 +273,11 @@ La validación se ejecuta \textbf{solo sobre pares positivos entre fuentes a niv
 
 \subsection{Recuperación y métricas}
 
-Una vez entrenado, todos los registros se codifican en embeddings L2-normalizados de dimensión 768. La recuperación para una consulta $q$ contra una base $B$ es una búsqueda de $K$ vecinos más cercanos por similitud coseno. La evaluación es \textbf{bidireccional} para cada par de fuentes (A$\rightarrow$B y B$\rightarrow$A).
+Una vez entrenado, todos los registros se codifican en embeddings L2-normalizados de dimensión $d=768$. La recuperación para una consulta $q$ contra una base $B$ es una búsqueda de $K$ vecinos más cercanos por similitud coseno. La evaluación es \textbf{bidireccional} para cada par de fuentes (A$\rightarrow$B y B$\rightarrow$A).
 
-Para una dirección A$\rightarrow$B, sean $Q \in \mathbb{R}^{n_A \times 768}$ y $C \in \mathbb{R}^{n_B \times 768}$ las matrices de embeddings de las consultas de A y de los candidatos de B, respectivamente. Se construye la matriz de similitudes
+Para una dirección A$\rightarrow$B, sean $Q \in \mathbb{R}^{n \times d}$ y $C \in \mathbb{R}^{m \times d}$ las matrices de embeddings de las consultas de A y de los candidatos de B, respectivamente. Se construye la matriz de similitudes
 \begin{equation}
-    S = QC^{\top} \in \mathbb{R}^{n_A \times n_B}.
+    S = QC^{\top} \in \mathbb{R}^{n \times m}.
     \label{eq:similarity_matrix}
 \end{equation}
 Como los embeddings tienen norma L2 igual a uno, cada entrada $S_{ij}=\mathbf{q}_i^{\top}\mathbf{c}_j$ equivale a la similitud coseno entre la consulta $i$ y el candidato $j$. Cada fila de la matriz $S$ (ecuación~\ref{eq:similarity_matrix}) contiene las similitudes de una consulta contra todos los candidatos de la fuente opuesta; sobre esa fila se identifican los positivos mediante \texttt{entity\_id}, se obtiene el orden de recuperación y se calculan las distribuciones empleadas en $\Delta_{\mathrm{sep}}$.
@@ -409,14 +408,14 @@ donde $\mathbf{h}_{[\text{CLS}]}$ es el vector oculto del token \texttt{[CLS]} t
 
 \subsection{Clasificación binaria, entrenamiento y decisión}
 
-Sea $\mathcal{D}_{\mathrm{train}}=\{(x_i,y_i)\}_{i=1}^{N}$ el conjunto de pares producido por la minería de negativos difíciles, donde $x_i=(x_{a,i},x_{b,i})$ representa dos registros serializados y $y_i\in\{0,1\}$ indica si pertenecen a la misma entidad. El Cross-Encoder aprende los parámetros $\theta$ minimizando la entropía cruzada binaria ponderada:
+Sea $\mathcal{D}_{\mathrm{train}}=\{(x_i,y_i)\}_{i=1}^{\lvert\mathcal{D}_{\mathrm{train}}\rvert}$ el conjunto de pares producido por la minería de negativos difíciles, donde $x_i=(x_{a,i},x_{b,i})$ representa dos registros serializados y $y_i\in\{0,1\}$ indica si pertenecen a la misma entidad. El Cross-Encoder aprende los parámetros $\theta$ minimizando la entropía cruzada binaria ponderada:
 \begin{equation}
-    \mathcal{L}(\theta)=-\frac{1}{N}\sum_{i=1}^{N}\left[w_{+}y_i\log\sigma(z_i)+(1-y_i)\log\left(1-\sigma(z_i)\right)\right],
+    \mathcal{L}(\theta)=-\frac{1}{\lvert\mathcal{D}_{\mathrm{train}}\rvert}\sum_{i=1}^{\lvert\mathcal{D}_{\mathrm{train}}\rvert}\left[w_{+}y_i\log\sigma(z_i)+(1-y_i)\log\left(1-\sigma(z_i)\right)\right],
     \label{eq:weighted_bce}
 \end{equation}
 donde $z_i=z_\theta(x_i)$ y $w_{+}=8$ aumenta la contribución de los pares positivos. Esta ponderación aproxima la razón observada de 8.12 negativos difíciles por positivo y evita que la optimización privilegie una solución que clasifique casi todos los pares como negativos. La implementación usa \texttt{BCEWithLogitsLoss}, que evalúa esta función directamente sobre $z_i$ con una forma numéricamente estable.
 
-Una vez ajustados los parámetros mediante la ecuación~\ref{eq:weighted_bce}, la inferencia produce la puntuación cruda $s_{\mathrm{raw},i}$ definida en la ecuación~\ref{eq:cross_encoder_head}. Para convertirla en una decisión operativa se fija un umbral $\tau$ y se define $\hat{y}_i=\mathbb{I}[s_{\mathrm{raw},i}\geq\tau]$. Por tanto, el clasificador tiene tres objetos distintos: el logit $z_i$, la puntuación continua $s_{\mathrm{raw},i}$ y la decisión binaria $\hat{y}_i$. La selección de $\tau$ se realiza exclusivamente sobre validación, después del entrenamiento, como se formaliza en la Sección~\ref{sec:entrenamiento}.
+Una vez ajustados los parámetros mediante la ecuación~\ref{eq:weighted_bce}, la inferencia produce la puntuación cruda $s_{\mathrm{raw},i}$ definida en la ecuación~\ref{eq:cross_encoder_head}. Para convertirla en una decisión operativa se fija un umbral $\delta$ y se define $\hat{y}_i=\mathbb{I}[s_{\mathrm{raw},i}\geq\delta]$. Por tanto, el clasificador tiene tres objetos distintos: el logit $z_i$, la puntuación continua $s_{\mathrm{raw},i}$ y la decisión binaria $\hat{y}_i$. La selección de $\delta$ se realiza exclusivamente sobre validación, después del entrenamiento, como se formaliza en la Sección~\ref{sec:entrenamiento}.
 
 \subsection{Ventaja sobre el Bi-Encoder}
 
@@ -468,7 +467,7 @@ Como referencia previa al ajuste fino, la evaluación siguió el protocolo sigui
 \end{itemize}
 
 \paragraph{Entrenamiento del Bi-Encoder (Etapa 1).}
-El Bi-Encoder se optimiza mediante la función de pérdida \textit{MNRL} (\textit{Multiple Negative Ranking Loss}, ecuación~\ref{eq:mnrl}). Dado un lote de $B$ pares positivos (ancla, positivo), MNRL trata todos los demás registros del lote como negativos para cada ancla. Esto es posible porque la arquitectura siamesa permite calcular la similitud entre cualquier par de registros dentro del lote en una sola pasada hacia adelante. La temperatura $\tau$ controla qué tan ``pico'' es la distribución de similitudes y se ajustó experimentalmente. El tamaño de lote es un hiperparámetro crítico: lotes pequeños ($< 64$) generan muy pocos negativos por ancla y el gradiente se vuelve ruidoso, mientras que lotes grandes requieren más memoria GPU.
+El Bi-Encoder se entrenó con MNRL (ecuación~\ref{eq:mnrl}) en lotes de $N=64$ pares positivos, de modo que cada registro de consulta se compara con 63 negativos en cada paso. Como el Bi-Encoder codifica cada registro por separado, las similitudes entre todos los pares del lote se obtienen a partir de una sola codificación de sus $2N$ registros. La temperatura se fijó en $\tau=0.07$ después de comparar un par de valores en los experimentos iniciales, sin una búsqueda sistemática. Puesto que el tamaño del lote determina el número de negativos por consulta, su valor quedó limitado principalmente por la memoria disponible en la GPU.
 
 Como parte del diseño experimental, se evaluaron cuatro configuraciones resultantes de combinar el uso de tokens estructurales y el tratamiento de valores nulos. Estas variantes se evaluaron con métricas de recuperación del Bi-Encoder (\textit{recall} y $\Delta_{\text{sep}}$).
 
@@ -503,14 +502,14 @@ Una vez terminado el entrenamiento, se evalúa el checkpoint seleccionado sobre 
     \mathcal{T}=\left\{0, \frac{1}{50}, \frac{2}{50}, \ldots, 1\right\}.
     \label{eq:threshold_grid}
 \end{equation}
-Para cada candidato $\tau\in\mathcal{T}$ de la malla (ecuación~\ref{eq:threshold_grid}), se asigna $\hat{y}_i(\tau)=\mathbb{I}[s_{\mathrm{raw},i}\geq\tau]$ y se calcula F1. El umbral operativo se define como
+Para cada candidato $\delta\in\mathcal{T}$ de la malla (ecuación~\ref{eq:threshold_grid}), se asigna $\hat{y}_i(\delta)=\mathbb{I}[s_{\mathrm{raw},i}\geq\delta]$ y se calcula F1. El umbral operativo se define como
 \begin{equation}
-    \tau^*=\underset{\tau\in\mathcal{T}}{\operatorname{arg\,max}}\; \operatorname{F1}_{\mathrm{val}}(\tau).
+    \delta^*=\underset{\delta\in\mathcal{T}}{\operatorname{arg\,max}}\; \operatorname{F1}_{\mathrm{val}}(\delta).
     \label{eq:threshold_selection}
 \end{equation}
-En el modelo final, la búsqueda sobre los 51 valores produjo $\tau^*=0.12$ y $\operatorname{F1}_{\mathrm{val}}=1.0000$. Este valor se fija antes de acceder al conjunto de prueba y se utiliza sin reajuste para obtener las métricas finales. Así, el conjunto de prueba se reserva exclusivamente para estimar la generalización del sistema, no para seleccionar su regla de decisión.
+En el modelo final, la búsqueda sobre los 51 valores produjo $\delta^*=0.12$ y $\operatorname{F1}_{\mathrm{val}}=1.0000$. Este valor se fija antes de acceder al conjunto de prueba y se utiliza sin reajuste para obtener las métricas finales. Así, el conjunto de prueba se reserva exclusivamente para estimar la generalización del sistema, no para seleccionar su regla de decisión.
 
-La calibración post-hoc de probabilidades se describe por separado en la Sección~\ref{sec:calibracion_incertidumbre}. Ajustar una temperatura modifica la escala de probabilidades para el análisis de confiabilidad, pero no altera el orden de los pares ni el umbral $\tau^*$ seleccionado en validación.
+La calibración post-hoc de probabilidades se describe por separado en la Sección~\ref{sec:calibracion_incertidumbre}. Ajustar una temperatura modifica la escala de probabilidades para el análisis de confiabilidad, pero no altera el orden de los pares ni el umbral $\delta^*$ seleccionado en validación.
 
 \paragraph{Aumentación de datos (nota experimental).}
 Se implementaron cinco operadores de aumentación: shuffling de bloques, shuffling de columnas dentro de un bloque, enmascaramiento aleatorio de atributos, inyección de errores tipográficos simulados y eliminación de spans de texto. Tras experimentar con distintas configuraciones (distintos operadores, distintas tasas de aumentación), se observó que cualquier aumentación $n_{\text{aug}} > 0$ perjudica la pérdida de validación. La explicación es que los patrones de variación entre las bases del INER son específicos del dominio y no son replicables mediante operadores genéricos de aumentación textual. Por tanto, la aumentación \textbf{no formó parte de la metodología oficial} de entrenamiento; los hallazgos se discuten en el Capítulo~\ref{ch:resultados} como una lección experimental relevante para trabajos futuros.
@@ -533,7 +532,7 @@ La etapa de recuperación se evalúa con métricas de ranking que miden si los p
 \end{itemize}
 
 \paragraph{Métricas del Cross-Encoder.}
-La etapa de clasificación se evalúa con métricas de decisión binaria sobre los pares candidatos que el Bi-Encoder retuvo. La selección de $\tau^*$ se realiza únicamente sobre validación según la ecuación~\ref{eq:threshold_selection}; en prueba se reportan F1, precisión, recall, exactitud, PR-AUC, ROC-AUC, matriz de confusión y estadísticas de las puntuaciones por clase. Esta separación permite distinguir la elección de la regla de decisión de su evaluación fuera de muestra.
+La etapa de clasificación se evalúa con métricas de decisión binaria sobre los pares candidatos que el Bi-Encoder retuvo. La selección de $\delta^*$ se realiza únicamente sobre validación según la ecuación~\ref{eq:threshold_selection}; en prueba se reportan F1, precisión, recall, exactitud, PR-AUC, ROC-AUC, matriz de confusión y estadísticas de las puntuaciones por clase. Esta separación permite distinguir la elección de la regla de decisión de su evaluación fuera de muestra.
 
 \subsection{Calibración e incertidumbre}\label{sec:calibracion_incertidumbre}
 
@@ -565,9 +564,9 @@ La segunda capa mide cuán cerca se encuentra una puntuación de la máxima ambi
 que alcanza un bit en $u=0.5$ y disminuye al aproximarse a decisiones extremas. El procedimiento calcula esta cantidad tanto sobre la puntuación cruda, $H(s_{\mathrm{raw},i})$, como sobre la probabilidad calibrada, $H(p_i^{(T)})$. La primera describe la ambigüedad inherente a la evidencia del modelo; la segunda permite examinar el efecto de la calibración sobre dicha ambigüedad.
 
 \paragraph{Proximidad a la decisión: margen al umbral.}
-La tercera capa responde una pregunta operativa: aun si un par no es globalmente ambiguo, ¿qué tan cerca estuvo de cambiar de decisión bajo la regla fijada? Se calcula el margen respecto al umbral $\tau_{\mathrm{dec}}$ usando la puntuación sin calibrar,
+La tercera capa responde una pregunta operativa: aun si un par no es globalmente ambiguo, ¿qué tan cerca estuvo de cambiar de decisión bajo la regla fijada? Se calcula el margen respecto al umbral $\delta^*$ usando la puntuación sin calibrar,
 \begin{equation}
-    m_i=\left|s_{\mathrm{raw},i}-\tau_{\mathrm{dec}}\right|.
+    \gamma_i=\left|s_{\mathrm{raw},i}-\delta^*\right|.
     \label{eq:decision_margin}
 \end{equation}
 Un margen pequeño identifica pares cercanos a la frontera operativa y, por ello, candidatos a revisión.

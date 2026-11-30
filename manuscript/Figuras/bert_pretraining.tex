@@ -1,4 +1,4 @@
-% Diagrama conceptual del pre-entrenamiento auto-supervisado de BERT (MLM y NSP).
+% Diagrama conceptual del preentrenamiento autosupervisado de BERT (MLM y NSP).
 \providecolor{petroleo}{HTML}{3B5366}
 \providecolor{vinoCIMAT}{HTML}{7A2237}
 
@@ -66,6 +66,6 @@
   \draw[flow] (cls.south) -- (no.north);
 
 \end{tikzpicture}
-\caption{Pre-entrenamiento auto-supervisado de BERT. (a) Enmascaramiento de tokens (MLM): el modelo predice los tokens ocultos utilizando el contexto disponible a ambos lados de la posición enmascarada. (b) Predicción de la siguiente oración (NSP): a partir de la representación del token \texttt{[CLS]}, el clasificador decide si el segundo segmento es la continuación real del primero.}
+\caption{Preentrenamiento autosupervisado de BERT. (a) Enmascaramiento de tokens (MLM): el modelo predice los tokens ocultos utilizando el contexto disponible a ambos lados de la posición enmascarada. (b) Predicción de la siguiente oración (NSP): a partir de la representación del token \texttt{[CLS]}, el clasificador decide si el segundo segmento es la continuación real del primero.}
 \label{fig:bert_pretraining}
 \end{figure}

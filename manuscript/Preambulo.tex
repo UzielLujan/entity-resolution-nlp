@@ -3,12 +3,13 @@
 % ==================================================
 \usepackage[T1]{fontenc}        % Acentos correctos en PDF
 \usepackage[utf8]{inputenc}     % Archivos fuente en UTF-8
-\usepackage[spanish]{babel}     % Español (títulos, fechas, etc.)
+\usepackage[spanish,es-noshorthands]{babel} % Español; sin atajos para no chocar con TikZ
 \decimalpoint                   % Usar punto decimal
 
 % Fuente moderna (texto + mejor rasterizado)
 \usepackage{lmodern}
 %\usepackage{stix}
+\usepackage{microtype}          % Ajuste fino de espaciado; reduce desbordamientos de línea
 
 \usepackage[table]{xcolor} % Para pintar las celdas y filas
 \usepackage{graphicx}      % Para el \resizebox

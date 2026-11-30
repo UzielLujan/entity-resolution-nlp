@@ -83,12 +83,12 @@ No se observaron positivos difíciles en las tres particiones: todos los pares p
 
 El Cross-Encoder recibe los pares plausibles recuperados por el Bi-Encoder y decide si ambos registros pertenecen a la misma entidad. A diferencia de la primera etapa, procesa ambos textos conjuntamente y puede contrastar atributos específicos del par antes de emitir una puntuación. Se entrenó con BETO durante tres épocas sobre 8,513 positivos y 69,122 negativos difíciles, usando BCE ponderada con $\texttt{pos\_weight}=8$. La pérdida de validación descendió de 0.00233 en la primera época a $6.51\times10^{-5}$ en la tercera, que se seleccionó como checkpoint final.
 
-La regla de decisión se ajustó de forma independiente al entrenamiento. Con el checkpoint final fijo, se puntuaron los 16,266 pares de validación y se evaluaron 51 umbrales uniformemente espaciados entre cero y uno. El máximo F1 de validación fue 1.0000 con $\tau=0.12$. Este umbral se congeló antes de evaluar el conjunto de prueba, por lo que las cifras de test reportadas en la Tabla~\ref{tab:cross_encoder_results} no intervienen en su selección.
+La regla de decisión se ajustó de forma independiente al entrenamiento. Con el checkpoint final fijo, se puntuaron los 16,266 pares de validación y se evaluaron 51 umbrales uniformemente espaciados entre cero y uno. El máximo F1 de validación fue 1.0000 con $\delta^*=0.12$. Este umbral se congeló antes de evaluar el conjunto de prueba, por lo que las cifras de test reportadas en la Tabla~\ref{tab:cross_encoder_results} no intervienen en su selección.
 
 \begin{table}[htbp]
     \centering
     \small
-    \caption{Evaluación del Cross-Encoder final en test con $\tau=0.12$.}
+    \caption{Evaluación del Cross-Encoder final en test con $\delta^*=0.12$.}
     \label{tab:cross_encoder_results}
     \begin{tabular}{l r}
         \hline
@@ -137,7 +137,7 @@ La proximidad visual de esos puntos es consistente con las métricas de recupera
 
 La calibración mediante \textit{temperature scaling} se ejecutó después de fijar el umbral y no modificó la regla de decisión. Sobre validación, el ajuste produjo $T=0.065256$, con ECE de $3.7\times10^{-5}$ antes de calibrar y 0 después. La validación perfectamente separable hizo que la transformación llevara las probabilidades calibradas a valores extremos; en test, la entropía calibrada media fue prácticamente nula.
 
-Por esta razón, el diagnóstico de ambigüedad se realizó con la entropía de la puntuación cruda. Nueve de los 16,350 pares de test alcanzaron $H(p)\geq0.01$ bits; ninguno superó 0.1 bits. El Parquet de incertidumbre conserva, por par, la puntuación cruda, la probabilidad calibrada, ambas entropías y el margen respecto de $\tau=0.12$. El caso PRADO ilustra el límite de esta lectura: una predicción muy confiada puede discrepar de una etiqueta que posteriormente requiere revisión. La incertidumbre cuantificada se limita a los pares que llegan al Cross-Encoder; no incorpora posibles coincidencias que la etapa de recuperación no haya propuesto.
+Por esta razón, el diagnóstico de ambigüedad se realizó con la entropía de la puntuación cruda. Nueve de los 16,350 pares de test alcanzaron $H(p)\geq0.01$ bits; ninguno superó 0.1 bits. El Parquet de incertidumbre conserva, por par, la puntuación cruda, la probabilidad calibrada, ambas entropías y el margen respecto de $\delta^*=0.12$. El caso PRADO ilustra el límite de esta lectura: una predicción muy confiada puede discrepar de una etiqueta que posteriormente requiere revisión. La incertidumbre cuantificada se limita a los pares que llegan al Cross-Encoder; no incorpora posibles coincidencias que la etapa de recuperación no haya propuesto.
 
 
 % ==============================================================================
