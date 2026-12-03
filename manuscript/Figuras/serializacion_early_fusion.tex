@@ -1,100 +1,73 @@
-% Diagrama: Serialización Early Fusion (tabla → secuencia)
-% Uso vertical para evitar desbordar página; colores de bloques_modalidades.tex
-\providecolor{cID}{HTML}{4A90D9}
-\providecolor{cCLIN}{HTML}{E74C3C}
-\providecolor{cGEO}{HTML}{2ECC71}
-\providecolor{cSOCIO}{HTML}{F39C12}
-\providecolor{cADMIN}{HTML}{9B59B6}
-\begin{center}
+% Serialización de un registro de Económico con la variante tok_skipnull.
+% Arriba: fila tabular con columnas reales de Económico (valores ficticios), sin
+% agrupar por bloque, encabezados coloreados por bloque semántico y una celda nula.
+% Abajo: la secuencia que recibe el modelo, en un solo recuadro (es una cadena
+% continua), agrupada en el orden fijo del serializador ID -> CLIN -> ADMIN -> GEO -> SOCIO
+% y sin la columna nula. Colores de bloque iguales a los de Figuras/bloques_modalidades.tex.
+\providecolor{cID}{HTML}{477DA5}
+\providecolor{cCLIN}{HTML}{B36565}
+\providecolor{cGEO}{HTML}{4B907C}
+\providecolor{cSOCIO}{HTML}{B58A42}
+\providecolor{cADMIN}{HTML}{8772A6}
+
+\begin{figure}[htbp]
+\centering
 \begin{tikzpicture}[
-  cell/.style={font=\small\ttfamily, align=left, inner sep=3pt},
-  blk/.style={draw, rounded corners=3pt, inner sep=4pt, outer sep=1pt},
-  hdr/.style={font=\small\bfseries\sffamily, anchor=west},
-  arrow/.style={->, >=Stealth, thick, gray!60},
-  seq/.style={font=\small\ttfamily, align=left, inner sep=2pt},
-  tok/.style={font=\small\bfseries, inner sep=1pt},
-  ann/.style={font=\footnotesize, gray!70, inner sep=2pt},
+  >={Stealth[length=2.2mm]},
+  every node/.style={execute at begin node={\setlength{\baselineskip}{1.1em}}},
+  hdr/.style={draw=#1, fill=#1!18, font=\scriptsize\ttfamily, minimum height=0.55cm,
+              inner xsep=3pt, anchor=north west},
+  val/.style={draw=gray!55, fill=white, font=\scriptsize\ttfamily, minimum height=0.55cm,
+              inner xsep=3pt, anchor=north west},
+  ttl/.style={font=\footnotesize\bfseries, anchor=south west}
 ]
-  % ==================== PANEL SUPERIOR: REGISTRO TABULAR ====================
-  % Coordenadas base
-  \pgfmathsetmacro{\xL}{0}
-  \pgfmathsetmacro{\xM}{3.5}
-  \pgfmathsetmacro{\xR}{11}
-  \pgfmathsetmacro{\dy}{0.8}
-  \pgfmathsetmacro{\yStart}{0}
+  % ---------------- Registro tabular ----------------
+  \node[ttl] at (0, 0.45) {Registro tabular (Económico)};
 
-  % Encabezado panel
-  \node[hdr] at (\xL, \yStart) {Registro tabular (Comorbilidad)};
+  % Anchos de columna (cm) y posiciones acumuladas.
+  \def\wA{1.3}\def\wB{2.2}\def\wC{3.4}\def\wD{3.1}\def\wE{2.0}\def\wF{2.0}
+  \pgfmathsetmacro{\xA}{0}
+  \pgfmathsetmacro{\xB}{\xA+\wA}
+  \pgfmathsetmacro{\xC}{\xB+\wB}
+  \pgfmathsetmacro{\xD}{\xC+\wC}
+  \pgfmathsetmacro{\xE}{\xD+\wD}
+  \pgfmathsetmacro{\xF}{\xE+\wE}
+  \pgfmathsetmacro{\xEnd}{\xF+\wF}
+  \pgfmathsetmacro{\tw}{\xEnd-0.42}  % ancho de texto del recuadro (descontando inner xsep)
 
-  % Función auxiliar para filas
-  \newcommand{\fila}[3]{%
-    \node[blk, fill=#1!15, draw=#1] at (\xM, #2) {#3};
-  }
+  % Encabezados, coloreados según el bloque al que pertenece cada columna.
+  \node[hdr=cADMIN, minimum width=\wA cm] at (\xA, 0) {EXP};
+  \node[hdr=cSOCIO, minimum width=\wB cm] at (\xB, 0) {ESCOLARIDAD};
+  \node[hdr=cID,    minimum width=\wC cm] at (\xC, 0) {NOMBRE\_DEL\_PACIENTE};
+  \node[hdr=cGEO,   minimum width=\wD cm] at (\xD, 0) {ESTADO\_RESIDENCIA};
+  \node[hdr=cCLIN,  minimum width=\wE cm] at (\xE, 0) {RESULTADO};
+  \node[hdr=cSOCIO, minimum width=\wF cm] at (\xF, 0) {OCUPACION};
 
-  % BLK_ID
-  \node[blk, fill=cID!15, draw=cID, minimum width=2.2cm] at (\xL+1.1, \yStart-\dy) {\bfseries\sffamily\color{cID}[BLK\_ID]};
-  \fila{cID}{\yStart-2*\dy}{nombre = JUAN PEREZ}
-  \fila{cID}{\yStart-3*\dy}{edad = 45}
-  \node[blk, fill=cID!15, draw=cID, minimum width=2.2cm] at (\xL+1.1, \yStart-4*\dy) {\bfseries\sffamily\color{cID}[/BLK\_ID]};
+  % Valores (ficticios); OCUPACION es nulo.
+  \node[val, minimum width=\wA cm] at (\xA, -0.55) {12345};
+  \node[val, minimum width=\wB cm] at (\xB, -0.55) {SECUNDARIA};
+  \node[val, minimum width=\wC cm] at (\xC, -0.55) {JUAN PEREZ};
+  \node[val, minimum width=\wD cm] at (\xD, -0.55) {MEXICO};
+  \node[val, minimum width=\wE cm] at (\xE, -0.55) {POSITIVO};
+  \node[val, minimum width=\wF cm, fill=gray!8, text=gray!60] at (\xF, -0.55) {\textit{(vacío)}};
 
-  % BLK_CLIN
-  \node[blk, fill=cCLIN!15, draw=cCLIN, minimum width=2.2cm] at (\xL+1.1, \yStart-5*\dy) {\bfseries\sffamily\color{cCLIN}[BLK\_CLIN]};
-  \fila{cCLIN}{\yStart-6*\dy}{diagnostico = NEUMONIA}
-  \fila{cCLIN}{\yStart-7*\dy}{\color{gray!50}diagnostico2 = \textit{(nulo)}}
-  \node[blk, fill=cCLIN!15, draw=cCLIN, minimum width=2.2cm] at (\xL+1.1, \yStart-8*\dy) {\bfseries\sffamily\color{cCLIN}[/BLK\_CLIN]};
+  % ---------------- Transformación ----------------
+  \pgfmathsetmacro{\xMid}{\xEnd/2}
+  \draw[->, gray!65, line width=0.8pt] (\xMid, -1.25) -- (\xMid, -2.05)
+    node[midway, right, font=\scriptsize, text=black!80] {serialización (variante \texttt{tok\_skipnull})};
 
-  % BLK_GEO (ausente)
-  \node[blk, fill=gray!10, draw=gray!50, minimum width=2.2cm, dashed] at (\xL+1.1, \yStart-9*\dy) {\bfseries\sffamily\color{gray!60}[BLK\_GEO] (ausente)};
-  \node[ann] at (\xR, \yStart-9*\dy) {bloque ausente $\to$ omitido};
-
-  % BLK_SOCIO (ausente)
-  \node[blk, fill=gray!10, draw=gray!50, minimum width=2.2cm, dashed] at (\xL+1.1, \yStart-10*\dy) {\bfseries\sffamily\color{gray!60}[BLK\_SOCIO] (ausente)};
-  \node[ann] at (\xR, \yStart-10*\dy) {bloque ausente $\to$ omitido};
-
-  % BLK_ADMIN
-  \node[blk, fill=cADMIN!15, draw=cADMIN, minimum width=2.2cm] at (\xL+1.1, \yStart-11*\dy) {\bfseries\sffamily\color{cADMIN}[BLK\_ADMIN]};
-  \fila{cADMIN}{\yStart-12*\dy}{expediente = 12345}
-  \fila{cADMIN}{\yStart-13*\dy}{fechaing = 2020-03-15}
-  \node[blk, fill=cADMIN!15, draw=cADMIN, minimum width=2.2cm] at (\xL+1.1, \yStart-14*\dy) {\bfseries\sffamily\color{cADMIN}[/BLK\_ADMIN]};
-
-  % ==================== FLECHA CENTRAL ====================
-  \pgfmathsetmacro{\yMid}{\yStart - 7.5*\dy}
-  \draw[arrow] (\xR+0.5, \yMid) -- node[fill=white, inner sep=4pt, font=\small\bfseries] {Early Fusion + Serialización} (\xR+2.5, \yMid);
-
-  % ==================== PANEL INFERIOR: SECUENCIA SERIALIZADA ====================
-  \pgfmathsetmacro{\xSeq}{\xR+3.5}
-  \pgfmathsetmacro{\ySeqStart}{\yStart + 1.5}
-  \pgfmathsetmacro{\dySeq}{0.7}
-
-  \node[hdr] at (\xSeq, \ySeqStart) {Secuencia tokenizada};
-
-  % Definir estilos de tokens por bloque
-  \newcommand{\tok}[3]{%
-    \node[seq, color=#1] at (\xSeq, #2) {#3};
-  }
-
-  % BLK_ID
-  \tok{cID}{\ySeqStart}{[BLK\_ID]}
-  \tok{cID}{\ySeqStart-\dySeq}{[COL] nombre [VAL] JUAN PEREZ}
-  \tok{cID}{\ySeqStart-2*\dySeq}{[COL] edad [VAL] 45}
-  \tok{cID}{\ySeqStart-3*\dySeq}{[/BLK\_ID]}
-
-  % BLK_CLIN
-  \tok{cCLIN}{\ySeqStart-4*\dySeq}{[BLK\_CLIN]}
-  \tok{cCLIN}{\ySeqStart-5*\dySeq}{[COL] diagnostico [VAL] NEUMONIA}
-  \tok{cCLIN}{\ySeqStart-6*\dySeq}{[/BLK\_CLIN]}
-  \node[ann, color=cCLIN] at (\xSeq+5.5, \ySeqStart-5*\dySeq) {diagnostico2 omitido (nulo)};
-
-  % BLK_ADMIN
-  \tok{cADMIN}{\ySeqStart-7*\dySeq}{[BLK\_ADMIN]}
-  \tok{cADMIN}{\ySeqStart-8*\dySeq}{[COL] expediente [VAL] 12345}
-  \tok{cADMIN}{\ySeqStart-9*\dySeq}{[COL] fechaing [VAL] 2020-03-15}
-  \tok{cADMIN}{\ySeqStart-10*\dySeq}{[/BLK\_ADMIN]}
-
-  % Leyenda de bloques ausentes
-  \node[ann] at (\xSeq, \ySeqStart-11*\dySeq) {[BLK\_GEO], [BLK\_SOCIO] omitidos (bloques ausentes por diseño)};
-
+  % ---------------- Secuencia serializada: un solo recuadro ----------------
+  \node[ttl] at (0, -2.55) {Secuencia de entrada al modelo};
+  \node[draw=gray!60, fill=gray!4, rounded corners=2pt, anchor=north west,
+        font=\scriptsize\ttfamily, align=left, inner xsep=6pt, inner ysep=5pt,
+        text width=\tw cm,
+        execute at begin node={\setlength{\baselineskip}{1.45em}}] at (0, -2.65) {%
+    \textcolor{cID}{[BLK\_ID]} [COL] NOMBRE\_DEL\_PACIENTE [VAL] JUAN PEREZ\\
+    \textcolor{cCLIN}{[BLK\_CLIN]} [COL] RESULTADO [VAL] POSITIVO\\
+    \textcolor{cADMIN}{[BLK\_ADMIN]} [COL] EXP [VAL] 12345\\
+    \textcolor{cGEO}{[BLK\_GEO]} [COL] ESTADO\_RESIDENCIA [VAL] MEXICO\\
+    \textcolor{cSOCIO}{[BLK\_SOCIO]} [COL] ESCOLARIDAD [VAL] SECUNDARIA};
 \end{tikzpicture}
-\captionof{figure}{Proceso de serialización \textit{early fusion}: registro tabular $\to$ secuencia de tokens con bloques semánticos coloreados.}
+\caption{Serialización de un registro de Económico con la variante \texttt{tok\_skipnull}. Las columnas, que en la tabla no siguen ningún agrupamiento, se agrupan en la secuencia según su bloque semántico y en un orden fijo (identidad, clínico, administrativo, geográfico y socioeconómico); cada atributo se representa como \texttt{[COL]} nombre \texttt{[VAL]} valor, y la columna nula \texttt{OCUPACION} se omite. La secuencia es una sola cadena continua; la separación en líneas por bloque es solo ilustrativa. Los valores son ficticios.}
 \label{fig:serializacion_early_fusion}
-\end{center}
+\end{figure}
