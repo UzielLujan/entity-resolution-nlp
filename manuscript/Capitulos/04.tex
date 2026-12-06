@@ -148,7 +148,7 @@ Para evaluar las decisiones de representación se generaron cuatro variantes. En
     \item \texttt{notok\_skipnull}: emplea el mismo formato plano sin tokens especiales y omite las columnas con valores nulos.
 \end{itemize}
 
-La Figura~\ref{fig:serializacion_early_fusion} ilustra la serialización de un registro de Económico con la variante \texttt{tok\_skipnull}, empleada en el modelo final.
+La Figura~\ref{fig:serializacion_early_fusion} ilustra la serialización de un registro de Económico con la variante \texttt{tok\_skipnull}, la que emplean el Bi-Encoder y el Cross-Encoder.
 \input{Figuras/serializacion_early_fusion}
 
 En las variantes \texttt{tok}, los siete tokens especiales estructurales (\texttt{[BLK\_ID]}, \texttt{[BLK\_CLIN]}, \texttt{[BLK\_GEO]}, \texttt{[BLK\_SOCIO]}, \texttt{[BLK\_ADMIN]}, \texttt{[COL]} y \texttt{[VAL]}) se registraron en el vocabulario del tokenizador y se redimensionó la capa de \textit{embeddings} del modelo. Para evitar que la inicialización aleatoria de estos nuevos vectores introdujera ruido, el \textit{embedding} de cada token nuevo se inicializó con el promedio de los \textit{embeddings} de tokens de un conjunto de palabras ancla en español relacionadas con su función (por ejemplo, ``identidad'', ``identificación'', ``paciente'', ``nombre'' y ``persona'' para \texttt{[BLK\_ID]}, o ``campo'', ``columna'', ``atributo'' y ``variable'' para \texttt{[COL]}), siguiendo una estrategia de inicialización informada (\textit{warm initialization}).
@@ -510,7 +510,7 @@ Para cada candidato $\delta\in\mathcal{T}$ de la malla (ecuación~\ref{eq:thresh
     \delta^*=\underset{\delta\in\mathcal{T}}{\operatorname{arg\,max}}\; \operatorname{F1}_{\mathrm{val}}(\delta).
     \label{eq:threshold_selection}
 \end{equation}
-En el modelo final, la búsqueda sobre los 51 valores produjo $\delta^*=0.12$ y $\operatorname{F1}_{\mathrm{val}}=1.0000$. Este valor se fija antes de acceder al conjunto de prueba y se utiliza sin reajuste para obtener las métricas finales. Así, el conjunto de prueba se reserva exclusivamente para estimar la generalización del sistema, no para seleccionar su regla de decisión.
+Para el Cross-Encoder entrenado, la búsqueda sobre los 51 valores produjo $\delta^*=0.12$ y $\operatorname{F1}_{\mathrm{val}}=1.0000$. Este valor se fija antes de acceder al conjunto de prueba y se utiliza sin reajuste para obtener las métricas sobre el conjunto de prueba. Así, el conjunto de prueba se reserva exclusivamente para estimar la generalización del sistema, no para seleccionar su regla de decisión.
 
 La calibración post-hoc de probabilidades se describe por separado en la Sección~\ref{sec:calibracion_incertidumbre}. Ajustar una temperatura modifica la escala de probabilidades para el análisis de confiabilidad, pero no altera el orden de los pares ni el umbral $\delta^*$ seleccionado en validación.
 
