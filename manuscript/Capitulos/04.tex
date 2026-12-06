@@ -66,7 +66,7 @@ El análisis exploratorio de los tres sistemas del INER descrito en el Capítulo
 \end{tabular}}
 \end{table}
 
-La tabla revela dos formas de heterogeneidad. La primera es cuantitativa: un mismo bloque tiene distinto número de columnas según la fuente. \texttt{[BLK\_ID]} va de 1 columna en Comorbilidad a 6 en Trabajo Social; \texttt{[BLK\_CLIN]} va de 20 columnas en Comorbilidad a 1 en Trabajo Social. La segunda es cualitativa: los soportes no solo difieren en tamaño, sino también en el vocabulario y la granularidad de los datos. En \texttt{[BLK\_GEO]}, Económico desglosa estado y municipio en columnas separadas más claves geoestadísticas oficiales, mientras que Trabajo Social los agrupa en dos campos descriptivos; en \texttt{[BLK\_SOCIO]}, Económico incluye \texttt{VULNERABILIDAD\_SOCIOECONOMICA} como columna explícita, mientras que Trabajo Social la aproxima mediante \texttt{TOTAL DE PUNTOS}.
+La Tabla~\ref{tab:columnas_por_bloque_comparativo} revela dos formas de heterogeneidad. La primera es cuantitativa: un mismo bloque tiene distinto número de columnas según la fuente. \texttt{[BLK\_ID]} va de 1 columna en Comorbilidad a 6 en Trabajo Social; \texttt{[BLK\_CLIN]} va de 20 columnas en Comorbilidad a 1 en Trabajo Social. La segunda es cualitativa: los soportes no solo difieren en tamaño, sino también en el vocabulario y la granularidad de los datos. En \texttt{[BLK\_GEO]}, Económico desglosa estado y municipio en columnas separadas más claves geoestadísticas oficiales, mientras que Trabajo Social los agrupa en dos campos descriptivos; en \texttt{[BLK\_SOCIO]}, Económico incluye \texttt{VULNERABILIDAD\_SOCIOECONOMICA} como columna explícita, mientras que Trabajo Social la aproxima mediante \texttt{TOTAL DE PUNTOS}.
 
 La segunda dimensión de heterogeneidad es la cobertura: no todas las fuentes implementan todos los bloques. Comorbilidad, al ser una base enfocada exclusivamente en el perfil clínico del paciente, carece por completo de los bloques \texttt{[BLK\_GEO]} y \texttt{[BLK\_SOCIO]}. Esto implica que un registro de Comorbilidad, por definición, nunca contará con información geográfica ni socioeconómica, independientemente de si el paciente la tiene registrada en otros sistemas. La Tabla~\ref{tab:bloques_completitud_comparativo} resume la completitud de cada bloque por fuente.
 
@@ -100,7 +100,7 @@ La segunda dimensión de heterogeneidad es la cobertura: no todas las fuentes im
 
 Esta tabla introduce una tercera capa de heterogeneidad: incluso cuando un bloque existe en una fuente, su completitud varía drásticamente. \texttt{[BLK\_CLIN]} es el caso más extremo: en Comorbilidad solo el 10.8\% de los registros tienen las 20 columnas clínicas completas, debido a la estructura jerárquica de diagnósticos (un paciente puede tener de 1 a 4 diagnósticos, y las columnas \texttt{diagnostico2} a \texttt{diagnostico4} quedan nulas si no aplican). En Económico, la completitud del mismo bloque es del 33.4\%, lastrada por la incorporación tardía de \texttt{ETIQUETAS\_COVID} (66.5\% de registros con este campo nulo). En Trabajo Social, \texttt{DIAGNOSTICO} es un campo auxiliar que solo se llenó para pacientes COVID, resultando en 38.7\% de completitud. Por el contrario, \texttt{[BLK\_ID]} es robusto en las tres fuentes (94.7\% a 100\%), y \texttt{[BLK\_ADMIN]} también se mantiene alto (79.4\% a 100\%).
 
-Tres patrones adicionales merecen atención. Primero, \texttt{[BLK\_SOCIO]} es fuerte en Trabajo Social (93.8\%) pero débil en Económico (35.2\%), donde \texttt{OCUPACION} es el principal responsable de la incompletitud (64.8\% nulos). Segundo, Comorbilidad tiene el \texttt{[BLK\_CLIN]} más rico en número de columnas (20) pero el más fragmentado por nulos; Trabajo Social tiene el más escaso en columnas (1) pero el más limpio en cobertura relativa. Tercero, un bloque ausente (\texttt{---} en la tabla) no es un caso de datos faltantes: es una ausencia estructural por diseño del sistema de origen.
+Tres patrones adicionales merecen atención. Primero, \texttt{[BLK\_SOCIO]} es fuerte en Trabajo Social (93.8\%) pero débil en Económico (35.2\%), donde \texttt{OCUPACION} es el principal responsable de la incompletitud (64.8\% nulos). Segundo, Comorbilidad tiene el \texttt{[BLK\_CLIN]} más rico en número de columnas (20) pero el más fragmentado por nulos; Trabajo Social tiene el más escaso en columnas (1) pero el más limpio en cobertura relativa. Tercero, un bloque ausente (\texttt{---} en la Tabla~\ref{tab:bloques_completitud_comparativo}) no es un caso de datos faltantes: es una ausencia estructural por diseño del sistema de origen.
 
 Esta heterogeneidad de cobertura no es un obstáculo para el enfoque propuesto, sino precisamente la razón que lo motiva. La serialización basada en bloques, que se detalla en la Sección~\ref{sec:early_fusion}, simplemente omite los bloques ausentes en cada registro y serializa únicamente los presentes, produciendo secuencias de longitud variable que reflejan fielmente la información disponible sin necesidad de imputación ni relleno.
 
@@ -112,7 +112,7 @@ Esta heterogeneidad de cobertura no es un obstáculo para el enfoque propuesto, 
 
 Los modelos de lenguaje preentrenados como BERT (\textit{Bidirectional Encoder Representations from Transformers}) ofrecen una vía para abordar la heterogeneidad estructural descrita en la sección anterior. Su representación textual permite procesar registros con atributos faltantes sin requerir imputación de datos; sin embargo, esto no garantiza una robustez intrínseca ante la ausencia de información, pues el impacto depende del patrón de faltantes y de la capacidad del modelo para discriminar con los atributos disponibles. Su aplicación directa al problema de ligado de registros enfrenta además una barrera computacional inmediata: la comparación exhaustiva.
 
-Dadas dos bases de datos $A$ y $B$ con $n$ y $m$ registros respectivamente, el enfoque ingenuo de evaluar todos los pares posibles tiene complejidad $\mathcal{O}(n \cdot m)$. En el caso concreto del INER, los volúmenes de las tres fuentes (4,278 registros en Comorbilidad, 4,632 en Económico y 14,796 en Trabajo Social) generan productos cartesianos del orden de decenas de millones de pares. Por ejemplo, alinear Comorbilidad contra Económico produce aproximadamente 19.8 millones de combinaciones, y Comorbilidad contra Trabajo Social alcanza 63.3 millones (Figura~\ref{fig:cubo_producto_cartesiano}). Ejecutar un Transformer profundo sobre cada par es computacionalmente inviable, incluso con aceleración por GPU.
+Dadas dos bases de datos $A$ y $B$ con $n$ y $m$ registros respectivamente, el enfoque ingenuo de evaluar todos los pares posibles tiene complejidad $\mathcal{O}(n \cdot m)$. En el caso concreto del INER, los volúmenes de las tres fuentes (4,278 registros en Comorbilidad, 4,632 en Económico y 14,796 en Trabajo Social) generan productos cartesianos del orden de decenas de millones de pares. Por ejemplo, alinear Comorbilidad contra Económico produce aproximadamente 19.8 millones de combinaciones, y Comorbilidad contra Trabajo Social alcanza 63.3 millones (Figura~\ref{fig:cubo_producto_cartesiano}). Evaluar cada uno de estos millones de pares con un modelo complejo, como un Transformer, resulta computacionalmente inviable, incluso con procesadores optimizados para cómputo en paralelo (GPU).
 
 \input{Figuras/cubo_producto_cartesiano}
 
@@ -136,14 +136,14 @@ En la sección anterior se definió el concepto de \textbf{bloque semántico} co
 
 La ventaja de la fusión temprana, además de la simplicidad en la implementación, es que el mecanismo de atención del Transformer puede modelar las interacciones entre cualquier par de atributos desde la primera capa de manera autónoma, sin requerir ingeniería de características, supuestos sobre importancia relativa de columnas ni depender de valores no nulos en campos específicos.
 
-El formato de serialización sigue una estructura de clave-valor etiquetada mediante tokens especiales adoptada de la arquitectura Ditto~\cite{li2020}. En dicha arquitectura, cada atributo se representa con los tokens \texttt{[COL]} y \texttt{[VAL]} para indicar el inicio del nombre del atributo y de su valor respectivamente, enseñando al modelo la estructura relacional clave-valor. Sobre esta base, este trabajo introduce una extensión jerárquica: los tokens \texttt{[BLK\_ID]}, \texttt{[BLK\_CLIN]}, etc., delimitan los bloques semánticos definidos en la Sección~\ref{sec:bloques_semanticos}, permitiendo que el modelo aprenda la pertenencia de cada atributo a su bloque y pondere la importancia relativa de cada modalidad.
+El formato de serialización sigue una estructura de clave-valor etiquetada mediante tokens especiales adoptada de la arquitectura Ditto~\cite{li2020}. En dicha arquitectura, cada atributo se representa con los tokens \texttt{[COL]} y \texttt{[VAL]} para indicar el inicio del nombre del atributo y de su valor respectivamente, enseñando al modelo la estructura relacional clave-valor. Sobre esta base, este trabajo introduce una extensión jerárquica: los tokens \texttt{[BLK\_ID]}, \texttt{[BLK\_CLIN]}, etc., delimitan los bloques semánticos definidos en la Sección~\ref{sec:bloques_semanticos}, permitiendo que el modelo aprenda la pertenencia de cada atributo a su bloque y pondere la importancia relativa de cada modalidad. Un bloque se incluye en la secuencia solo si el registro aporta información sobre él: cuando la base de datos de origen no contempla el bloque, o cuando todas sus columnas son nulas en ese registro, el bloque completo se omite, incluido su token.
 
-La literatura de Ditto propone además dos mecanismos complementarios: la \textit{tipificación de segmentos} (\textit{span typing}), que envuelve campos críticos como identificadores únicos o fechas con etiquetas especiales (\texttt{<UID>}, \texttt{<DATE>}) para forzar la atención sobre coincidencias exactas, y la \textit{normalización de segmentos} (\textit{span normalization}), que estandariza formatos variables (fechas, numéricos) a una representación canónica~\cite{li2020}. Ambos mecanismos fueron considerados durante el diseño, pero se descartaron en la implementación final: en los registros del INER, la variabilidad de formato en esos campos es limitada y el modelo puede aprender las correspondencias sintácticas mediante el entrenamiento contrastivo que se describe en las secciones siguientes, sin necesidad de etiquetas adicionales.
+En la arquitectura de Ditto se proponen además dos mecanismos complementarios: la \textit{tipificación de segmentos} (\textit{span typing}), que inserta tokens especiales alrededor de segmentos de un tipo reconocido (por ejemplo, \texttt{[LAST]}\,\ldots\,\texttt{[/LAST]} para los últimos cuatro dígitos de un teléfono) para que el mecanismo de atención alinee segmentos del mismo tipo, y la \textit{normalización de segmentos} (\textit{span normalization}), que reescribe segmentos sintácticamente distintos pero equivalentes en una misma cadena (por ejemplo, ``5~\%'' y ``5.00~\%'' como ``5.0\%'')~\cite{li2020}. Ambos mecanismos fueron considerados durante el diseño, pero se descartaron en la implementación final: en los registros del INER, la variabilidad de formato en esos campos es limitada y el modelo puede aprender las correspondencias sintácticas mediante el entrenamiento contrastivo que se describe en las secciones siguientes, sin necesidad de etiquetas adicionales.
 
-Para evaluar las decisiones de representación se generaron cuatro variantes. La literatura de Ditto propone el token especial \texttt{[VAL\_NULL]} para señalar ausencias~\cite{li2020}; en este trabajo, las variantes que conservan nulos utilizan el marcador textual \texttt{NULL}.
+Para evaluar las decisiones de representación se generaron cuatro variantes. En la serialización de Ditto, un valor ausente se escribe como el texto \texttt{NULL}~\cite{li2020}; las variantes de este trabajo que conservan los nulos siguen esa misma convención dentro de los bloques incluidos en la secuencia.
 \begin{itemize}
     \item \texttt{tok\_keepnull}: utiliza tokens especiales estructurales y conserva los valores nulos como \texttt{NULL}.
-    \item \texttt{tok\_skipnull}: utiliza los mismos tokens especiales y omite las columnas con valores nulos; un bloque vacío también se omite.
+    \item \texttt{tok\_skipnull}: utiliza los mismos tokens especiales y omite las columnas con valores nulos.
     \item \texttt{notok\_keepnull}: emplea el formato plano \texttt{columna: valor}, sin tokens especiales, y conserva los valores nulos como \texttt{NULL}.
     \item \texttt{notok\_skipnull}: emplea el mismo formato plano sin tokens especiales y omite las columnas con valores nulos.
 \end{itemize}
@@ -151,7 +151,7 @@ Para evaluar las decisiones de representación se generaron cuatro variantes. La
 La Figura~\ref{fig:serializacion_early_fusion} ilustra la serialización de un registro de Económico con la variante \texttt{tok\_skipnull}, empleada en el modelo final.
 \input{Figuras/serializacion_early_fusion}
 
-En las variantes \texttt{tok}, los siete tokens especiales estructurales (\texttt{[BLK\_ID]}, \texttt{[BLK\_CLIN]}, \texttt{[BLK\_GEO]}, \texttt{[BLK\_SOCIO]}, \texttt{[BLK\_ADMIN]}, \texttt{[COL]} y \texttt{[VAL]}) se registraron en el vocabulario del tokenizador y se redimensionó la capa de \textit{embeddings} del modelo. Para evitar que la inicialización aleatoria de estos nuevos vectores introdujera ruido, cada token se inicializó como el centroide semántico de un conjunto de palabras ancla en español (por ejemplo, \texttt{[BLK\_ID]} se inicializó a partir de ``identidad'', ``identificación'', ``paciente''), siguiendo una estrategia de \textit{warm initialization}.
+En las variantes \texttt{tok}, los siete tokens especiales estructurales (\texttt{[BLK\_ID]}, \texttt{[BLK\_CLIN]}, \texttt{[BLK\_GEO]}, \texttt{[BLK\_SOCIO]}, \texttt{[BLK\_ADMIN]}, \texttt{[COL]} y \texttt{[VAL]}) se registraron en el vocabulario del tokenizador y se redimensionó la capa de \textit{embeddings} del modelo. Para evitar que la inicialización aleatoria de estos nuevos vectores introdujera ruido, el \textit{embedding} de cada token nuevo se inicializó con el promedio de los \textit{embeddings} de tokens de un conjunto de palabras ancla en español relacionadas con su función (por ejemplo, ``identidad'', ``identificación'', ``paciente'', ``nombre'' y ``persona'' para \texttt{[BLK\_ID]}, o ``campo'', ``columna'', ``atributo'' y ``variable'' para \texttt{[COL]}), siguiendo una estrategia de inicialización informada (\textit{warm initialization}).
 
 Esta representación tiene tres propiedades deseables. Primera, preserva la semántica de los bloques y permite que el modelo pondere su importancia mediante la atención. Segunda, la estructura clave-valor hace explícita la correspondencia entre columnas de distintas fuentes aunque los nombres difieran; el modelo aprende que \texttt{[COL] nombre} en una base y \texttt{[COL] NOMBRE\_DEL\_PACIENTE} en otra apuntan al mismo tipo de información. Tercera, la serialización es completamente determinista e independiente del orden de las columnas originales, lo que garantiza reproducibilidad.
 
@@ -206,7 +206,7 @@ Dimensión de salida & 768 \\
 Estrategia de \textit{pooling} & Promedio de las representaciones de la última capa oculta, excluyendo los tokens de relleno (\textit{padding}) mediante la máscara de atención \\
 Longitud máxima de secuencia & 512 \textit{tokens} \\
 Vocabulario extendido & 7 tokens especiales: \texttt{[BLK\_ID]}, \texttt{[BLK\_CLIN]}, \texttt{[BLK\_GEO]}, \texttt{[BLK\_SOCIO]}, \texttt{[BLK\_ADMIN]}, \texttt{[COL]}, \texttt{[VAL]} \\
-Inicialización tokens & \textit{Warm init}: centroide semántico de palabras ancla en español (ej. \texttt{[BLK\_ID]} $\leftarrow$ \texttt{\{identidad, identificación, paciente, nombre, persona\}}) \\
+Inicialización tokens & \textit{Warm init}: promedio de los \textit{embeddings} de tokens de palabras ancla en español (ej. \texttt{[BLK\_ID]} $\leftarrow$ \texttt{\{identidad, identificación, paciente, nombre, persona\}}) \\
 \midrule
 \textit{Optimizer} & AdamW con \textit{layer-wise LR decay} (factor 0.95 por capa, preserva morfología española en capas bajas) \\
 \textit{Learning rate} base & $2\times10^{-5}$ \\
@@ -233,20 +233,21 @@ Los parámetros del Bi-Encoder se ajustan minimizando la función de pérdida \t
 \]
 En este trabajo, $\operatorname{sim}_\theta$ (ecuación~\ref{eq:sim_theta}) es la similitud coseno entre representaciones normalizadas en norma L2: para cada registro de consulta $a_i$, el registro $b_i$ de la misma entidad actúa como positivo, y los demás $N-1$ registros del lote, como negativos.
 
-\subsection{Dataset de entrenamiento y aumentación}
+\subsection{Dataset de entrenamiento y aumento de datos}
 
 El \texttt{BiEncoderDataset} construye dos tipos de pares por época:
 
 \begin{itemize}
     \item \textbf{Pares positivos entre fuentes a nivel registro:} combinaciones de registros de distintas fuentes con el mismo \texttt{entity\_id}.
-    \item \textbf{Pares sintéticos (aumentación):} cada registro original + su versión aumentada \textit{on-the-fly}.
+    \item \textbf{Pares sintéticos (aumento de datos):} cada registro original y su versión aumentada, generada \textit{on-the-fly}.
 \end{itemize}
 
-La aumentación (configurable, $n_{\text{aug}}$ por registro) aplica operadores estocásticos sobre la serialización parseada (Tabla~\ref{tab:aug_ops}). Su diseño retoma principios de aumento textual estudiados en Snippext~\cite{miao2020} y operadores estructurales adaptados al emparejamiento de entidades por Ditto~\cite{li2020}, pero los ajusta a los bloques y atributos de este proyecto. No se implementó la interpolación MixDA. En la metodología oficial $n_{\text{aug}}=0$ (ver Sección~\ref{sec:entrenamiento}); los operadores quedaron disponibles para experimentación.
+El aumento de datos genera $n_{\text{aug}}$ versiones modificadas de cada registro original mediante operadores que actúan sobre su serialización. La Tabla~\ref{tab:aug_ops} resume los operadores implementados. Su diseño adapta los operadores que Ditto propuso para el emparejamiento de entidades~\cite{li2020} a los bloques y atributos de los registros del INER, y agrega la inyección de errores tipográficos, motivada por los errores de captura documentados en el Capítulo~\ref{cap:datos}.
+La implementación permite que $n_{\text{aug}}$ sea un parámetro configurable para experimentación; sin embargo, en la configuración final del entrenamiento de los modelos se optó por no emplear aumento de datos ($n_{\text{aug}}=0$). En la Sección~\ref{sec:entrenamiento} se describen los resultados de los experimentos preliminares que motivaron esta decisión.
 
 \begin{table}[H]
 \centering
-\caption{Operadores de aumentación implementados (parsean tokens \texttt{[BLK\_*]}, \texttt{[COL]}, \texttt{[VAL]})}
+\caption{Operadores de aumento de datos implementados (parsean tokens \texttt{[BLK\_*]}, \texttt{[COL]}, \texttt{[VAL]})}
 \label{tab:aug_ops}
 \small
 \begin{tabular}{>{\raggedright\arraybackslash}p{3.5cm}
@@ -265,18 +266,20 @@ La aumentación (configurable, $n_{\text{aug}}$ por registro) aplica operadores 
 \end{tabular}
 \end{table}
 
-La validación se ejecuta \textbf{solo sobre pares positivos entre fuentes a nivel registro} (sin aumentación) para medir el rendimiento real.
+La validación se ejecuta \textbf{solo sobre pares positivos entre fuentes a nivel registro} (sin aumento de datos) para medir el rendimiento real.
 
 \subsection{Recuperación y métricas}
 
-Una vez entrenado, todos los registros se codifican en embeddings L2-normalizados de dimensión $d=768$. La recuperación para una consulta $q$ contra una base $B$ es una búsqueda de $K$ vecinos más cercanos por similitud coseno. La evaluación es \textbf{bidireccional} para cada par de fuentes (A$\rightarrow$B y B$\rightarrow$A).
-
+Una vez entrenado, todos los registros se codifican en embeddings L2-normalizados de dimensión $d=768$. La recuperación para una consulta $q$ contra una base $B$ es una búsqueda de $K$ vecinos más cercanos por similitud coseno. La evaluación es \textbf{bidireccional} para cada par de fuentes $A$ y $B$:
+\[
+A\rightarrow B \quad \text{y} \quad B\rightarrow A
+\]
 Para una dirección A$\rightarrow$B, sean $Q \in \mathbb{R}^{n \times d}$ y $C \in \mathbb{R}^{m \times d}$ las matrices de embeddings de las consultas de A y de los candidatos de B, respectivamente. Se construye la matriz de similitudes
 \begin{equation}
     S = QC^{\top} \in \mathbb{R}^{n \times m}.
     \label{eq:similarity_matrix}
 \end{equation}
-Como los embeddings tienen norma L2 igual a uno, cada entrada $S_{ij}=\mathbf{q}_i^{\top}\mathbf{c}_j$ equivale a la similitud coseno entre la consulta $i$ y el candidato $j$. Cada fila de la matriz $S$ (ecuación~\ref{eq:similarity_matrix}) contiene las similitudes de una consulta contra todos los candidatos de la fuente opuesta; sobre esa fila se identifican los positivos mediante \texttt{entity\_id}, se obtiene el orden de recuperación y se calculan las distribuciones empleadas en $\Delta_{\mathrm{sep}}$.
+Como los embeddings tienen norma L2 igual a uno, cada entrada $S_{ij}=\mathbf{q}_i^{\top}\mathbf{c}_j$ equivale a la similitud coseno entre la consulta $i$ y el candidato $j$. Cada fila de la matriz $S$ (ecuación~\ref{eq:similarity_matrix}) contiene las similitudes de una consulta contra todos los candidatos de la fuente opuesta; sobre esa fila se identifican los positivos mediante \texttt{entity\_id}, lo que permite obtener el orden de recuperación de los registros candidatos y las distribuciones de la similitud coseno de los pares positivos y negativos. A partir de ambas cantidades se calculan las métricas descritas a continuación.
 
 Sea $\mathcal{Q}$ el conjunto de consultas y, para cada consulta $q \in \mathcal{Q}$, sea $\mathcal{C}_q$ el conjunto de registros candidatos de la fuente opuesta. Se denota por $P_q \subseteq \mathcal{C}_q$ el subconjunto de candidatos que pertenecen a la misma entidad que $q$, de acuerdo con la etiqueta de referencia. Al ordenar $\mathcal{C}_q$ en forma descendente por similitud coseno, $R_K(q)$ representa los primeros $K$ candidatos recuperados. Todos los valores se promedian sobre las consultas que tienen al menos un positivo en la fuente opuesta.
 
@@ -304,7 +307,9 @@ Para cada consulta, sea $r_q$ la posición del primer elemento de $P_q$ en la li
 Un valor cercano a uno indica que el primer candidato correcto aparece sistemáticamente en las primeras posiciones, incluso cuando hay más de una coincidencia válida para una misma consulta.
 
 \paragraph{Separación en el espacio métrico.}
-Las métricas de ranking no distinguen entre modelos cuando todos recuperan los positivos dentro de los primeros $K$ lugares. Por ello se analiza también la distribución de similitudes coseno. Se reúnen todas las similitudes de pares positivos en el conjunto $\mathcal{S}_{+}$ y todas las similitudes negativas disponibles para cada consulta en $\mathcal{S}_{-}$. Para $g \in \{+,-\}$, con $n_g=|\mathcal{S}_g|$, se calculan la media $\mu_g$ y la desviación estándar poblacional $\sigma_g$ de las similitudes contenidas en $\mathcal{S}_g$. La separación estandarizada se define como
+Las métricas de ranking descritas anteriormente dependen solo del orden de los candidatos que recupera el modelo, no de cuánto logra separar a los positivos de los negativos, algo que depende de la magnitud de sus similitudes. Si dos modelos recuperan todos los positivos dentro de los primeros $K$ lugares, ambos obtienen los mismos Recall@K y Precision@K, aunque uno deje entre ambos grupos un margen mucho mayor que el otro. Para cuantificar esa separación, la métrica descrita a continuación compara las distribuciones de similitud coseno de los pares positivos y negativos.
+
+Se reúnen todas las similitudes de pares positivos en el conjunto $\mathcal{S}_{+}$ y todas las similitudes negativas disponibles para cada consulta en $\mathcal{S}_{-}$. Para $g \in \{+,-\}$, se calculan la media $\mu_g$ y la desviación estándar $\sigma_g$ de las similitudes contenidas en $\mathcal{S}_g$. La separación estandarizada se define como
 \begin{equation}
     \Delta_{\mathrm{sep}} =
     \frac{\mu_{+}-\mu_{-}}
@@ -397,9 +402,8 @@ La salida del token especial \texttt{[CLS]}, que resume la relación semántica 
 \label{eq:cross_encoder_head}
 z_\theta(x_a,x_b) = \mathbf{W}^{\top} \mathbf{h}_{[\text{CLS}]} + b,
 \qquad
-s_{\mathrm{raw}}(x_a,x_b)=\sigma\left(z_\theta(x_a,x_b)\right).
+s_{\mathrm{raw}}(x_a,x_b)=\sigma\left(z_\theta(x_a,x_b)\right),
 \end{equation}
-
 donde $\mathbf{h}_{[\text{CLS}]}$ es el vector oculto del token \texttt{[CLS]} tras las $L$ capas del Transformer, $\mathbf{W}$ y $b$ son los parámetros de la capa de clasificación y $\sigma$ es la función sigmoide. La salida $s_{\mathrm{raw}}$ está acotada entre cero y uno y ordena los pares según la evidencia aprendida a favor de una misma entidad. Sin embargo, el uso de una sigmoide no garantiza por sí solo que su valor pueda interpretarse como una probabilidad calibrada; esa propiedad se examina posteriormente.
 
 \subsection{Clasificación binaria, entrenamiento y decisión}
@@ -409,7 +413,7 @@ Sea $\mathcal{D}_{\mathrm{train}}=\{(x_i,y_i)\}_{i=1}^{\lvert\mathcal{D}_{\mathr
     \mathcal{L}(\theta)=-\frac{1}{\lvert\mathcal{D}_{\mathrm{train}}\rvert}\sum_{i=1}^{\lvert\mathcal{D}_{\mathrm{train}}\rvert}\left[w_{+}y_i\log\sigma(z_i)+(1-y_i)\log\left(1-\sigma(z_i)\right)\right],
     \label{eq:weighted_bce}
 \end{equation}
-donde $z_i=z_\theta(x_i)$ y $w_{+}=8$ aumenta la contribución de los pares positivos. Esta ponderación aproxima la razón observada de 8.12 negativos difíciles por positivo y evita que la optimización privilegie una solución que clasifique casi todos los pares como negativos. La implementación usa \texttt{BCEWithLogitsLoss}, que evalúa esta función directamente sobre $z_i$ con una forma numéricamente estable.
+donde $z_i=z_\theta(x_{a,i},x_{b,i})$ es el logit del $i$-ésimo par y $w_{+}=8$ es el peso asignado a la clase positiva. El conjunto de entrenamiento contiene 8,513 pares positivos y 69,122 negativos difíciles, una razón de 8.12 negativos por positivo; con $w_{+}=8$, el error en cada par positivo pesa en la pérdida aproximadamente lo mismo que el de ocho negativos, de modo que ambas clases aportan una contribución total comparable. Sin esta ponderación, la optimización podría privilegiar una solución que clasifique casi todos los pares como negativos. La implementación usa \texttt{BCEWithLogitsLoss}, que evalúa esta función directamente sobre $z_i$ con una forma numéricamente estable.
 
 Una vez ajustados los parámetros mediante la ecuación~\ref{eq:weighted_bce}, la inferencia produce la puntuación cruda $s_{\mathrm{raw},i}$ definida en la ecuación~\ref{eq:cross_encoder_head}. Para convertirla en una decisión operativa se fija un umbral $\delta$ y se define $\hat{y}_i=\mathbb{I}[s_{\mathrm{raw},i}\geq\delta]$. Por tanto, el clasificador tiene tres objetos distintos: el logit $z_i$, la puntuación continua $s_{\mathrm{raw},i}$ y la decisión binaria $\hat{y}_i$. La selección de $\delta$ se realiza exclusivamente sobre validación, después del entrenamiento, como se formaliza en la Sección~\ref{sec:entrenamiento}.
 
@@ -463,9 +467,12 @@ Como referencia previa al ajuste fino, la evaluación siguió el protocolo sigui
 \end{itemize}
 
 \paragraph{Entrenamiento del Bi-Encoder (Etapa 1).}
-El Bi-Encoder se entrenó con MNRL (ecuación~\ref{eq:mnrl}) en lotes de $N=64$ pares positivos, de modo que cada registro de consulta se compara con 63 negativos en cada paso. Como el Bi-Encoder codifica cada registro por separado, las similitudes entre todos los pares del lote se obtienen a partir de una sola codificación de sus $2N$ registros. La temperatura se fijó en $\tau=0.07$ después de comparar un par de valores en los experimentos iniciales, sin una búsqueda sistemática. Puesto que el tamaño del lote determina el número de negativos por consulta, su valor quedó limitado principalmente por la memoria disponible en la GPU.
+El Bi-Encoder se entrenó con MNRL (ecuación~\ref{eq:mnrl}) en lotes de $N=64$ pares positivos, de modo que cada registro de consulta se compara con 63 negativos en cada paso. Como el Bi-Encoder codifica cada registro por separado, las similitudes entre todos los pares del lote se obtienen a partir de una sola codificación de sus $2N$ registros. La temperatura, cuyo efecto sobre la distribución de similitudes se describe en la Sección~\ref{sec:mnrl}, se fijó en $\tau=0.07$ tras una exploración preliminar, sin una búsqueda exhaustiva de hiperparámetros. Puesto que el tamaño del lote determina el número de negativos por consulta, su valor quedó limitado principalmente por la memoria disponible en la GPU.
 
-Como parte del diseño experimental, se evaluaron cuatro configuraciones resultantes de combinar el uso de tokens estructurales y el tratamiento de valores nulos. Estas variantes se evaluaron con métricas de recuperación del Bi-Encoder (\textit{recall} y $\Delta_{\text{sep}}$).
+Como parte del diseño experimental, se evaluaron cuatro configuraciones resultantes de combinar el uso de tokens estructurales y el tratamiento de valores nulos. Estas variantes se evaluaron con métricas de recuperación del Bi-Encoder (\textit{recall} y $\Delta_{\mathrm{sep}}$).
+
+\paragraph{Aumento de datos.}
+En los experimentos preliminares de entrenamiento del Bi-Encoder, los operadores de la Tabla~\ref{tab:aug_ops} se aplicaron a los registros serializados de sus entradas, variando el número de versiones aumentadas por registro, $n_{\text{aug}}$. Al aumentar $n_{\text{aug}}$, la pérdida de entrenamiento disminuyó, mientras que la pérdida de validación, calculada solo sobre pares reales, aumentó. Este comportamiento sugiere que los operadores no reproducen la variación real entre los datos de las bases del INER: el modelo aprende patrones propios de los pares sintéticos que no se transfieren a los reales. Por ello, la configuración final del entrenamiento no emplea aumento de datos. El Capítulo~\ref{ch:conclusiones} retoma esta observación como línea de trabajo futuro.
 
 \paragraph{Entrenamiento del Cross-Encoder (Etapa 2).}
 Los detalles arquitectónicos y la estrategia de \textit{Hard Negative Mining} se describen en la Sección~\ref{sec:cross_encoder}. La configuración de entrenamiento se resume en la Tabla~\ref{tab:cross_encoder_training}.
@@ -490,7 +497,7 @@ Umbral de decisión & 0.12, seleccionado en validación maximizando F1 sobre una
 \end{tabular}
 \end{table}
 
-En síntesis, el Cross-Encoder se entrena sobre todos los pares positivos conocidos y los negativos difíciles recuperados por el Bi-Encoder. El conjunto de entrenamiento contiene 8,513 positivos y 69,122 negativos difíciles, una razón de 8.12 negativos por positivo. Por ello, se utiliza BCE con \texttt{pos\_weight=8}, que multiplica la contribución de la clase positiva a la pérdida y aproxima dicha razón de desbalance.
+En síntesis, el Cross-Encoder se entrena sobre todos los pares positivos conocidos y los negativos difíciles recuperados por el Bi-Encoder, con la pérdida BCE ponderada de la ecuación~\ref{eq:weighted_bce} ($w_{+}=8$).
 
 \paragraph{Selección y fijación del umbral.}
 Una vez terminado el entrenamiento, se evalúa el checkpoint seleccionado sobre todo el conjunto de validación y se busca el umbral de decisión sobre las puntuaciones $s_{\mathrm{raw},i}$ en la malla discreta
@@ -507,9 +514,6 @@ En el modelo final, la búsqueda sobre los 51 valores produjo $\delta^*=0.12$ y 
 
 La calibración post-hoc de probabilidades se describe por separado en la Sección~\ref{sec:calibracion_incertidumbre}. Ajustar una temperatura modifica la escala de probabilidades para el análisis de confiabilidad, pero no altera el orden de los pares ni el umbral $\delta^*$ seleccionado en validación.
 
-\paragraph{Aumentación de datos (nota experimental).}
-Se implementaron cinco operadores de aumentación: shuffling de bloques, shuffling de columnas dentro de un bloque, enmascaramiento aleatorio de atributos, inyección de errores tipográficos simulados y eliminación de spans de texto. Tras experimentar con distintas configuraciones (distintos operadores, distintas tasas de aumentación), se observó que cualquier aumentación $n_{\text{aug}} > 0$ perjudica la pérdida de validación. La explicación es que los patrones de variación entre las bases del INER son específicos del dominio y no son replicables mediante operadores genéricos de aumentación textual. Por tanto, la aumentación \textbf{no formó parte de la metodología oficial} de entrenamiento; los hallazgos se discuten en el Capítulo~\ref{ch:resultados} como una lección experimental relevante para trabajos futuros.
-
 
 % ==============================================================================
 % 4.7 EVALUACIÓN
@@ -524,7 +528,7 @@ La etapa de recuperación se evalúa con métricas de ranking que miden si los p
 \begin{itemize}
     \item \textbf{Recall@K (ecuación~\ref{eq:recall_at_k}):} proporción de pares positivos para los cuales el registro correspondiente aparece entre los $K$ vecinos más cercanos del otro.
     \item \textbf{MRR (\textit{Mean Reciprocal Rank}, ecuación~\ref{eq:mrr}):} promedio del recíproco del rango al que aparece el primer positivo en cada lista de $K$ vecinos.
-    \item \textbf{$\Delta_{\text{sep}}$ (ecuación~\ref{eq:delta_sep}):} diferencia entre las medias de similitud de pares positivos y negativos, normalizada por su desviación estándar combinada. Esta métrica es útil cuando Recall@K y MRR se saturan porque el conjunto de prueba contiene pocos pares difíciles; $\Delta_{\text{sep}}$ captura la calidad del espacio de \textit{embeddings} independientemente de la lista de ranking.
+    \item \textbf{$\Delta_{\mathrm{sep}}$ (ecuación~\ref{eq:delta_sep}):} diferencia entre las medias de similitud de pares positivos y negativos, normalizada por su desviación estándar combinada. Esta métrica es útil cuando Recall@K y MRR se saturan porque el conjunto de prueba contiene pocos pares difíciles; $\Delta_{\mathrm{sep}}$ captura la calidad del espacio de \textit{embeddings} independientemente de la lista de ranking.
 \end{itemize}
 
 \paragraph{Métricas del Cross-Encoder.}
@@ -535,14 +539,14 @@ La etapa de clasificación se evalúa con métricas de decisión binaria sobre l
 Después de establecer cómo se obtiene una decisión binaria, surge una pregunta distinta: ¿qué tan interpretable y confiable es la puntuación que la fundamenta? No existe una única cantidad que agote la incertidumbre de un clasificador. Por ello, el análisis se organiza en tres capas complementarias: \textit{(i)} confiabilidad probabilística mediante calibración y ECE, \textit{(ii)} ambigüedad de la puntuación mediante entropía y \textit{(iii)} proximidad a la frontera operativa mediante margen. Este análisis se acota a la etapa de clasificación de pares y, por tanto, a los pares candidatos recuperados previamente por el Bi-Encoder; no permite detectar coincidencias verdaderas que no hayan sido recuperadas en la primera etapa.
 
 \paragraph{Confiabilidad probabilística: \textit{temperature scaling} y ECE.}
-La puntuación sigmoide $s_{\mathrm{raw},i}=\sigma(z_i)$ puede ordenar correctamente los pares y aun así no representar frecuencias empíricas confiables. Por ejemplo, entre los pares con puntuación cercana a 0.9, una salida calibrada requeriría que aproximadamente 90\% fueran positivos. Como calibración post-hoc, se ajustó una única temperatura positiva $T$ sobre el conjunto de validación, sin reentrenar el modelo, siguiendo el esquema de \textit{Temperature Scaling} propuesto por \textcite{guo2017}:
+La puntuación sigmoide $s_{\mathrm{raw},i}=\sigma(z_i)$ puede ordenar correctamente los pares y aun así no representar frecuencias empíricas confiables. Por ejemplo, entre los pares con puntuación cercana a 0.9, una salida calibrada requeriría que aproximadamente 90\% fueran positivos. Como calibración post-hoc, se ajustó una única temperatura positiva $T$ sobre el conjunto de validación, sin reentrenar el modelo, siguiendo el esquema de \textit{temperature scaling} propuesto por \textcite{guo2017}:
 \begin{equation}
     p_i^{(T)} = \sigma\left(\frac{z_i}{T}\right),
     \qquad
-    T^* = \underset{T>0}{\operatorname{arg\,min}}\left\{-\frac{1}{n}\sum_{i=1}^{n}\left[y_i\log p_i^{(T)}+(1-y_i)\log\left(1-p_i^{(T)}\right)\right]\right\}.
+    T^* = \underset{T>0}{\operatorname{arg\,min}}\left\{-\frac{1}{n}\sum_{i=1}^{n}\left[y_i\log p_i^{(T)}+(1-y_i)\log\left(1-p_i^{(T)}\right)\right]\right\},
     \label{eq:temperature_scaling}
 \end{equation}
-Esta transformación conserva el orden de los pares y no modifica el umbral de decisión seleccionado en validación; su función es examinar si la escala de puntuaciones puede interpretarse como probabilidad.
+donde $n$ es el número de pares del conjunto de validación y $T^*$ es la temperatura que minimiza su entropía cruzada binaria. La transformación de la ecuación~\ref{eq:temperature_scaling} conserva el orden de los pares y no modifica el umbral de decisión seleccionado en validación; su función es examinar si la escala de puntuaciones puede interpretarse como probabilidad.
 
 La calidad de la calibración se examinó mediante el error de calibración esperado (\textit{Expected Calibration Error}, ECE) y curvas de confiabilidad, tanto antes como después de aplicar la temperatura. Para una escala de puntuaciones $q_i$, que puede ser $s_{\mathrm{raw},i}$ o $p_i^{(T)}$, se define $c_i(q)=\max\{q_i,1-q_i\}$ y $a_i$ igual a uno si la predicción binaria es correcta. Para $B$ intervalos de confianza $I_b$, se calcula
 \begin{equation}

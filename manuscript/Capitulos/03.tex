@@ -9,7 +9,7 @@ El uso de estos datos se realizó bajo protocolos de confidencialidad. Se restri
 
 Los datos utilizados en este trabajo de investigación corresponden a registros tabulares de pacientes atendidos durante la emergencia sanitaria por COVID-19, especificamente entre marzo de 2020 y mayo de 2023. La información fue capturada de forma independiente por tres sistemas o departamentos hospitalarios, cada uno con un propósito distinto y sin un mecanismo de integración entre ellos. Esta fragmentación produjo tres bases de datos paralelas que cubren el mismo universo de pacientes, pero que difieren en estructura, volumen y convenciones de captura.
 
-La tabla~\ref{tab:resumen_fuentes} presenta las cifras principales de cada fuente.
+La Tabla~\ref{tab:resumen_fuentes} presenta las cifras principales de cada fuente.
 
 \begin{table}[H]
 \centering
@@ -49,7 +49,7 @@ Trabajo Social
 
 Esta base registra la información clínica del paciente: diagnósticos principal y secundarios, tanto en texto libre como codificados bajo el estándar CIE-10, junto con comorbilidades específicas y agrupaciones clínicas. Sus 24 columnas se agrupan en cuatro categorías: identificadores y fechas del episodio; diagnósticos en texto libre con sus correspondientes códigos CIE-10; comorbilidades agrupadas; y variables binarias que indican la presencia de condiciones específicas como obesidad, diabetes o cardiopatía.
 
-La tabla~\ref{tab:panorama_comorbilidad_tesis} presenta el panorama general de sus columnas.
+La Tabla~\ref{tab:panorama_comorbilidad_tesis} presenta el panorama general de sus columnas.
 
 \begin{table}[H]
 \centering
@@ -93,7 +93,7 @@ comorbicv             & str     & 0.00\% & 5    \\
 
 Esta base captura los costos de atención hospitalaria, las variables financieras y el perfil socioeconómico y geográfico del paciente. Sus 24 columnas se agrupan en identificadores y fechas del episodio; variables numéricas de estancia, gastos, ingresos y egresos; variables categóricas demográficas (sexo, escolaridad, ocupación); y variables de clasificación socioeconómica y de residencia.
 
-La tabla~\ref{tab:panorama_econo_tesis} presenta el panorama general de sus columnas.
+La Tabla~\ref{tab:panorama_econo_tesis} presenta el panorama general de sus columnas.
 
 \begin{table}[H]
 \centering
@@ -138,7 +138,7 @@ CLAVE\_GEOESTADISTICA\_MUNICIPAL  & float64 & 1.21\%  & 141  \\
 
 Esta base concentra la evaluación del área de trabajo social junto con datos demográficos completos. Es la más voluminosa de las tres y, a diferencia de las otras, descompone el nombre del paciente en tres campos separados (apellido paterno, apellido materno y nombre de pila). Sus 20 columnas incluyen identificadores del paciente; variables numéricas y categóricas demográficas; y campos de clasificación socioeconómica. Incluye además la columna \texttt{Unnamed: 19}, un artefacto del proceso de extracción con 98.3\% de valores nulos que no aporta información alguna y cuya eliminación es directa, dando paso al análisis de calidad de los datos.
 
-La tabla~\ref{tab:panorama_ts_tesis} presenta el panorama general de las columnas de esta base.
+La Tabla~\ref{tab:panorama_ts_tesis} presenta el panorama general de las columnas de esta base.
 
 \begin{table}[H]
 \centering
@@ -177,7 +177,7 @@ NIVEL SOCIOECONÓMICO                 & str     &  0.03\% &     60 \\
 
 \subsection{Taxonomía de variables por fuente}
 
-La tabla~\ref{tab:taxonomia_funcional} clasifica las columnas de cada fuente combinando tres criterios: el rol que cumple la columna en el registro (identificador, fecha, índice), el tipo de dato que almacena (numérico, binario, texto libre) y el tipo de variable estadística (categórica nominal, continua). Ningún criterio resulta suficiente por sí mismo para agrupar las columnas, pero la combinación de los tres revela patrones estructurales y funcionales de cada sistema de captura.
+La Tabla~\ref{tab:taxonomia_funcional} clasifica las columnas de cada fuente combinando tres criterios: el rol que cumple la columna en el registro (identificador, fecha, índice), el tipo de dato que almacena (numérico, binario, texto libre) y el tipo de variable estadística (categórica nominal, continua). Ningún criterio resulta suficiente por sí mismo para agrupar las columnas, pero la combinación de los tres revela patrones estructurales y funcionales de cada sistema de captura.
 
 \begin{table}[H]
 \centering
@@ -230,7 +230,7 @@ Texto libre
 \end{tabular}}
 \end{table}
 
-La clasificación funcional, aunque útil técnicamente, no refleja el tipo de \emph{información} que las columnas representan. La tabla~\ref{tab:taxonomia_semantica} reagrupa las mismas columnas según su naturaleza semántica, que es la perspectiva relevante para un sistema de ligado de registros: lo que importa es qué columnas son comparables entre fuentes, no cómo están almacenadas.
+La clasificación funcional, aunque útil técnicamente, no refleja el tipo de \emph{información} que las columnas representan. La Tabla~\ref{tab:taxonomia_semantica} reagrupa las mismas columnas según su naturaleza semántica, que es la perspectiva relevante para un sistema de ligado de registros: lo que importa es qué columnas son comparables entre fuentes, no cómo están almacenadas.
 
 \begin{table}[H]
 \centering
@@ -285,7 +285,7 @@ De esta taxonomía se desprenden cuatro observaciones estructurales clave:
     \item \textbf{El orden del nombre difiere entre Comorbilidad y Económico.} Comorbilidad almacena \texttt{NOMBRE(S) APELLIDO\_P APELLIDO\_M}, mientras que Económico lo invierte a \texttt{APELLIDO\_P APELLIDO\_M NOMBRE(S)}. Trabajo Social evita esta ambigüedad separando los tres componentes en campos distintos.
 \end{itemize}
 
-La tabla~\ref{tab:cardinalidad_compartidos} profundiza en los campos categóricos que aparecen tanto en Económico como en Trabajo Social, mostrando cómo la cardinalidad se reduce ---o no--- al normalizar el texto.
+La Tabla~\ref{tab:cardinalidad_compartidos} profundiza en los campos categóricos que aparecen tanto en Económico como en Trabajo Social, mostrando cómo la cardinalidad se reduce ---o no--- al normalizar el texto.
 
 \begin{table}[H]
 \centering
@@ -315,7 +315,7 @@ El contraste más extremo es \texttt{OCUPACIÓN}: Económico emplea un vocabular
 \subsection{Cobertura de valores nulos}
 Algo sumamente relevante para el proceso de ligado es la completitud de la información presente en cada registro. En particular, las bases de datos analizadas presentan una alta ausencia de datos que varían entre campo sin patrones claros.
 
-La tabla~\ref{tab:nulos_comparativo} resume los patrones de nulos más relevantes por categoría de campo y fuente.
+La Tabla~\ref{tab:nulos_comparativo} resume los patrones de nulos más relevantes por categoría de campo y fuente.
 
 \begin{table}[H]
 \centering
@@ -370,7 +370,7 @@ El análisis de calidad se organiza alrededor de los campos que afectan directam
 
 \subsection{Campo nombre}
 
-El campo de nombre del paciente es el más heterogéneo en calidad entre las tres fuentes. A las diferencias de formato ya documentadas se suman patrones de degradación distintos en cada sistema. La tabla~\ref{tab:chars_nombre} resume los caracteres problemáticos detectados en los campos de nombre de cada base.
+El campo de nombre del paciente es el más heterogéneo en calidad entre las tres fuentes. A las diferencias de formato ya documentadas se suman patrones de degradación distintos en cada sistema. La Tabla~\ref{tab:chars_nombre} resume los caracteres problemáticos detectados en los campos de nombre de cada base.
 
 \begin{table}[H]
 \centering
@@ -411,7 +411,7 @@ Cada fuente presenta un tipo de problema distinto. En \textbf{Comorbilidad}, la 
 
 \subsection{Campo expediente}
 
-El número de expediente es el principal candidato a llave foránea para el ligado entre fuentes. La tabla~\ref{tab:exp_calidad} resume las métricas clave de cada fuente.
+El número de expediente es el principal candidato a llave foránea para el ligado entre fuentes. La Tabla~\ref{tab:exp_calidad} resume las métricas clave de cada fuente.
 
 \begin{table}[H]
 \centering
@@ -446,7 +446,7 @@ Las tres fuentes difieren en su confiabilidad como llave foránea de forma gradu
 
 \subsection{Fechas}
 
-Las tres fuentes no comparten la misma estructura de campos de fecha, lo que condiciona el tipo de verificación posible en cada una. La tabla~\ref{tab:fechas_calidad} resume la cobertura y los hallazgos por fuente.
+Las tres fuentes no comparten la misma estructura de campos de fecha, lo que condiciona el tipo de verificación posible en cada una. La Tabla~\ref{tab:fechas_calidad} resume la cobertura y los hallazgos por fuente.
 
 \begin{table}[H]
 \centering
@@ -530,7 +530,7 @@ El número de expediente, pese a no ser un identificador 100\% confiable, permit
 
 \subsection{Vinculación inicial}
 
-Como primer paso se aplicó una normalización básica: conversión a mayúsculas, eliminación de acentos y colapso de espacios. Con esta versión se construyeron pares (expediente, nombre) por cada base y se compararon en los tres cruces posibles. La tabla~\ref{tab:vinculacion_basica} muestra los resultados.
+Como primer paso se aplicó una normalización básica: conversión a mayúsculas, eliminación de acentos y colapso de espacios. Con esta versión se construyeron pares (expediente, nombre) por cada base y se compararon en los tres cruces posibles. La Tabla~\ref{tab:vinculacion_basica} muestra los resultados.
 
 \begin{table}[H]
 \centering
@@ -553,7 +553,7 @@ Comorbilidad $\leftrightarrow$ Trabajo Social & 4{,}097 & 14{,}795 & 3{,}800 &  
 
 El resultado revela un problema severo: el cruce Económico $\leftrightarrow$ Comorbilidad, que comparte 3,629 expedientes, apenas registra un par con nombre coincidente; los 3,628 restantes aparecen con nombres distintos a pesar de compartir expediente. El cruce Comorbilidad $\leftrightarrow$ Trabajo Social presenta un patrón similar, con 3,784 discrepancias de 3,800 expedientes compartidos. En contraste, Económico $\leftrightarrow$ Trabajo Social muestra una alta tasa de coincidencia (3,653 de 3,995), lo que sugiere que el problema no es la calidad de los nombres en sí, sino la forma en que se almacenan entre sistemas.
 
-La tabla~\ref{tab:disc_v1_econ_comor} presenta una muestra de las discrepancias para el cruce más afectado.
+La Tabla~\ref{tab:disc_v1_econ_comor} presenta una muestra de las discrepancias para el cruce más afectado.
 
 \begin{table}[H]
 \centering
@@ -587,7 +587,7 @@ El patrón es claro: Comorbilidad captura el nombre en orden \texttt{NOMBRE AP A
 
 A partir del diagnóstico anterior se diseñó un proceso de normalización que resuelve los problemas sistemáticos en una sola pasada. La normalización consta de cuatro pasos: (1) corrección del encoding defectuoso \texttt{?}$\to$\texttt{N} en la base Comorbilidad, (2) descomposición NFD para eliminar acentos y diacríticos, (3) eliminación de todo carácter no alfabético mediante expresión regular y (4) ordenamiento alfabético de los tokens resultantes. Este último paso hace que la comparación sea invariante al orden de captura del nombre, resolviendo la diferencia estructural entre los formatos \texttt{NOMBRE AP AM} y \texttt{AP AM NOMBRE} que presentan las fuentes.
 
-La tabla~\ref{tab:normalizacion} muestra el impacto de esta normalización en los pares confirmados por la llave exacta: expediente + nombre normalizado iguales.
+La Tabla~\ref{tab:normalizacion} muestra el impacto de esta normalización en los pares confirmados por la llave exacta: expediente + nombre normalizado iguales.
 
 \begin{table}[H]
 \centering
@@ -607,7 +607,7 @@ Comorbilidad $\leftrightarrow$ Trabajo Social & 16 & 3,187 & 83.9\% \\
 
 \subsection{Clasificación por etapas}
 
-La vinculación oficial clasifica los 11,487 candidatos aplicando tres criterios en secuencia. La tabla~\ref{tab:ground_truth} desglosa el resultado de cada capa por cruce entre bases.
+La vinculación oficial clasifica los 11,487 candidatos aplicando tres criterios en secuencia. La Tabla~\ref{tab:ground_truth} desglosa el resultado de cada capa por cruce entre bases.
 
 \begin{table}[H]
 \centering
@@ -679,7 +679,7 @@ El algoritmo recibe dos conjuntos de pares positivos: los pares confirmados entr
 
 Cada grupo o cluster resultante de este proceso recibe su identificador único; los registros sin ningún par positivo quedan como \text{singletons} con su propio \texttt{entity\_id}.
 
-La tabla~\ref{tab:distribucion_entidades} muestra la distribución de las 15,283 entidades únicas según las regiones de presencia entre las tres bases.
+La Tabla~\ref{tab:distribucion_entidades} muestra la distribución de las 15,283 entidades únicas según las regiones de presencia entre las tres bases.
 
 \begin{table}[H]
 \centering
@@ -712,7 +712,7 @@ El resultado final se resume de la siguiente manera:
 \end{itemize}
 
 Se identificaron 10,678 entidades presentes exclusivamente en una fuente. De estas, 10,665 corresponden a clústeres singleton, mientras que 13 agrupan múltiples registros dentro de la misma base de datos.
-La mayoría de las entidades son exclusivas de Trabajo Social, reflejo de su mayor volumen de registros. Las 3,421 entidades presentes en las tres bases constituyen el núcleo de pares con mayor certeza de vinculación, ya que fueron identificadas de forma independiente por tres fuentes distintas. La figura~\ref{fig:distribucion_entidades} visualiza esta distribución, y la figura~\ref{fig:venn_entidades} la representa como diagrama de Venn.
+La mayoría de las entidades son exclusivas de Trabajo Social, reflejo de su mayor volumen de registros. Las 3,421 entidades presentes en las tres bases constituyen el núcleo de pares con mayor certeza de vinculación, ya que fueron identificadas de forma independiente por tres fuentes distintas. La Figura~\ref{fig:distribucion_entidades} visualiza esta distribución, y la Figura~\ref{fig:venn_entidades} la representa como diagrama de Venn.
 
 \begin{figure}[H]
 \centering
@@ -728,7 +728,7 @@ La mayoría de las entidades son exclusivas de Trabajo Social, reflejo de su may
 \label{fig:venn_entidades}
 \end{figure}
 
-La tabla~\ref{tab:sintesis_espacios} condensa el resultado completo de la vinculación oficial en dos paneles: las métricas a nivel de pares y las métricas a nivel de entidades.
+La Tabla~\ref{tab:sintesis_espacios} condensa el resultado completo de la vinculación oficial en dos paneles: las métricas a nivel de pares y las métricas a nivel de entidades.
 
 \begin{table}[H]
 \centering
