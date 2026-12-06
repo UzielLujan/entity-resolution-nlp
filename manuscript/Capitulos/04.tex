@@ -243,7 +243,7 @@ El \texttt{BiEncoderDataset} construye dos tipos de pares por época:
 \end{itemize}
 
 El aumento de datos genera $n_{\text{aug}}$ versiones modificadas de cada registro original mediante operadores que actúan sobre su serialización. La Tabla~\ref{tab:aug_ops} resume los operadores implementados. Su diseño adapta los operadores que Ditto propuso para el emparejamiento de entidades~\cite{li2020} a los bloques y atributos de los registros del INER, y agrega la inyección de errores tipográficos, motivada por los errores de captura documentados en el Capítulo~\ref{cap:datos}.
-La implementación permite que $n_{\text{aug}}$ sea un parámetro configurable para experimentación; sin embargo, en la configuración final del entrenamiento de los modelos se optó por no emplear aumento de datos ($n_{\text{aug}}=0$). En la Sección~\ref{sec:entrenamiento} se describen los resultados de los experimentos preliminares que motivaron esta decisión.
+La implementación permite que $n_{\text{aug}}$ sea un parámetro configurable para experimentación. En experimentos preliminares de entrenamiento del Bi-Encoder se varió $n_{\text{aug}}$; sin embargo, con base en sus resultados, presentados en la Sección~\ref{sec:resultados_aumento}, en la configuración final del entrenamiento de los modelos se optó por no emplear aumento de datos ($n_{\text{aug}}=0$).
 
 \begin{table}[H]
 \centering
@@ -470,9 +470,6 @@ Como referencia previa al ajuste fino, la evaluación siguió el protocolo sigui
 El Bi-Encoder se entrenó con MNRL (ecuación~\ref{eq:mnrl}) en lotes de $N=64$ pares positivos, de modo que cada registro de consulta se compara con 63 negativos en cada paso. Como el Bi-Encoder codifica cada registro por separado, las similitudes entre todos los pares del lote se obtienen a partir de una sola codificación de sus $2N$ registros. La temperatura, cuyo efecto sobre la distribución de similitudes se describe en la Sección~\ref{sec:mnrl}, se fijó en $\tau=0.07$ tras una exploración preliminar, sin una búsqueda exhaustiva de hiperparámetros. Puesto que el tamaño del lote determina el número de negativos por consulta, su valor quedó limitado principalmente por la memoria disponible en la GPU.
 
 Como parte del diseño experimental, se evaluaron cuatro configuraciones resultantes de combinar el uso de tokens estructurales y el tratamiento de valores nulos. Estas variantes se evaluaron con métricas de recuperación del Bi-Encoder (\textit{recall} y $\Delta_{\mathrm{sep}}$).
-
-\paragraph{Aumento de datos.}
-En los experimentos preliminares de entrenamiento del Bi-Encoder, los operadores de la Tabla~\ref{tab:aug_ops} se aplicaron a los registros serializados de sus entradas, variando el número de versiones aumentadas por registro, $n_{\text{aug}}$. Al aumentar $n_{\text{aug}}$, la pérdida de entrenamiento disminuyó, mientras que la pérdida de validación, calculada solo sobre pares reales, aumentó. Este comportamiento sugiere que los operadores no reproducen la variación real entre los datos de las bases del INER: el modelo aprende patrones propios de los pares sintéticos que no se transfieren a los reales. Por ello, la configuración final del entrenamiento no emplea aumento de datos. El Capítulo~\ref{ch:conclusiones} retoma esta observación como línea de trabajo futuro.
 
 \paragraph{Entrenamiento del Cross-Encoder (Etapa 2).}
 Los detalles arquitectónicos y la estrategia de \textit{Hard Negative Mining} se describen en la Sección~\ref{sec:cross_encoder}. La configuración de entrenamiento se resume en la Tabla~\ref{tab:cross_encoder_training}.

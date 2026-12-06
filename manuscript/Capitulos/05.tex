@@ -31,19 +31,48 @@ Las métricas de recuperación se encuentran prácticamente saturadas: todas las
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.90\textwidth]{Figuras/biencoder_serialization_comparison.png}
-    \caption{Pérdida de validación por época para las cuatro variantes de serialización del Bi-Encoder BETO. Las estrellas indican el checkpoint de menor pérdida de cada corrida.}
+    \caption{Pérdida de validación por época para las cuatro variantes de serialización del Bi-Encoder BETO. Las estrellas indican el checkpoint de menor pérdida de cada ejecución.}
     \label{fig:biencoder_serialization_comparison}
 \end{figure}
 
-La Figura~\ref{fig:biencoder_serialization_comparison} muestra además una diferencia en la dinámica de optimización. Las dos variantes que omiten nulos conservaron mejoras durante más épocas. La configuración \texttt{tok\_skipnull} alcanzó su mejor checkpoint en la época 17 y ejecutó 20 épocas; \texttt{notok\_skipnull} alcanzó su mínimo en la época 13 y ejecutó 16. En cambio, los mejores checkpoints de \texttt{tok\_keepnull} y \texttt{notok\_keepnull} ocurrieron en las épocas 5 y 8, y las corridas finalizaron por \textit{early stopping} en las épocas 8 y 11, respectivamente, sin recuperar una mejora sostenida de la pérdida de validación.
+La Figura~\ref{fig:biencoder_serialization_comparison} muestra además una diferencia en la dinámica de optimización. Las dos variantes que omiten nulos conservaron mejoras durante más épocas. La configuración \texttt{tok\_skipnull} alcanzó su mejor checkpoint en la época 17 y ejecutó 20 épocas; \texttt{notok\_skipnull} alcanzó su mínimo en la época 13 y ejecutó 16. En cambio, los mejores checkpoints de \texttt{tok\_keepnull} y \texttt{notok\_keepnull} ocurrieron en las épocas 5 y 8, y las ejecuciones finalizaron por \textit{early stopping} en las épocas 8 y 11, respectivamente, sin recuperar una mejora sostenida de la pérdida de validación.
 
 La omisión de valores nulos evita repetir información ausente que no discrimina entidades y permite que el modelo continúe refinando la representación con las observaciones disponibles. Los tokens estructurales, por su parte, conservan la delimitación entre bloques y pares clave-valor. Esta combinación permite al modelo identificar qué tipo de información representa cada fragmento sin sobrecargar la secuencia con ausencias. La ventaja en separación es moderada frente a \texttt{notok\_skipnull}, por lo que la conclusión debe interpretarse como una selección empírica dentro de este conjunto de datos y no como una regla universal.
 
 
 % ==============================================================================
-% 5.2 RECUPERACIÓN CON BI-ENCODER
+% 5.2 AUMENTO DE DATOS
 % ==============================================================================
-\section{Recuperación eficiente: Bi-Encoder}
+\section{Experimentos preliminares de aumento de datos}
+\label{sec:resultados_aumento}
+
+Antes del experimento de serialización se realizaron ejecuciones exploratorias del Bi-Encoder para evaluar el aumento de datos. En ellas, cada registro de entrenamiento se acompañó de $n_{\text{aug}}$ versiones generadas con los operadores de la Tabla~\ref{tab:aug_ops}, y la pérdida de validación se calculó únicamente sobre pares reales entre fuentes. La Tabla~\ref{tab:aumento_resultados} resume tres ejecuciones representativas.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Ejecuciones exploratorias del Bi-Encoder de una época, con lote de 64 y $\tau=0.05$. La ejecución con $n_{\text{aug}}=1$ usó las probabilidades de la Tabla~\ref{tab:aug_ops}; la ejecución con $n_{\text{aug}}=2$, probabilidades de activación más altas. Son previas a las ejecuciones de la Tabla~\ref{tab:serializacion_resultados}, por lo que sus valores no son comparables con ellas.}
+    \label{tab:aumento_resultados}
+    \begin{tabular}{lrrrr}
+        \hline
+        Ejecución & $n_{\text{aug}}$ & Pares sintéticos & Pérdida entr. & Pérdida val. \\
+        \hline
+        Sin aumento      & 0 & 0\,\%  & 1.314 & 1.107 \\
+        Aumento moderado & 1 & 69\,\% & 0.307 & 1.399 \\
+        Aumento intenso  & 2 & 82\,\% & 0.217 & 1.531 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Al aumentar el número de versiones modificadas de cada registro, $n_{\text{aug}}$, la pérdida de entrenamiento disminuyó de 1.314 a 0.217, mientras que la pérdida de validación se incrementó de 1.107 a 1.531. La disminución de la pérdida de entrenamiento no refleja un mejor aprendizaje: cada par sintético comparte la mayor parte de su contenido con el registro del que proviene, de modo que el modelo lo empareja con facilidad, y la proporción de estos pares crece con $n_{\text{aug}}$, del 69\,\% al 82\,\% del total. El aumento de la pérdida de validación, en cambio, indica que lo aprendido sobre los pares sintéticos no se transfiere a los pares reales.
+
+Los operadores introducen variaciones genéricas, como permutaciones, valores enmascarados y errores tipográficos, mientras que las diferencias reales entre las bases del INER son estructurales; por ejemplo, el orden de los componentes del nombre o el conjunto de campos que registra cada fuente (Capítulo~\ref{cap:datos}). Otras configuraciones exploradas, con distintas probabilidades de activación de los operadores, mostraron el mismo comportamiento. Por ello, la configuración final del entrenamiento no emplea aumento de datos; el diseño de operadores que reproduzcan esas diferencias estructurales se retoma como trabajo futuro en el Capítulo~\ref{ch:conclusiones}.
+
+
+% ==============================================================================
+% 5.3 RECUPERACIÓN CON BI-ENCODER
+% ==============================================================================
+\section{Recuperación de candidatos: Bi-Encoder}
 
 Como referencia, se evaluaron sin ajuste fino BETO, RoBERTa-biomedical y paraphrase-multilingual sobre la variante \texttt{notok\_skipnull}. La Tabla~\ref{tab:zeroshot_resultados} muestra que ninguno de los modelos preentrenados produce una recuperación útil sin entrenamiento específico para el problema.
 
@@ -79,7 +108,7 @@ No se observaron positivos difíciles en las tres particiones: todos los pares p
 % ==============================================================================
 % 5.4 CLASIFICACIÓN FINA CON CROSS-ENCODER
 % ==============================================================================
-\section{Clasificación fina: Cross-Encoder}
+\section{Clasificación de candidatos: Cross-Encoder}
 
 El Cross-Encoder recibe los pares plausibles recuperados por el Bi-Encoder y decide si ambos registros pertenecen a la misma entidad. A diferencia de la primera etapa, procesa ambos textos conjuntamente y puede contrastar atributos específicos del par antes de emitir una puntuación. Se entrenó con BETO durante tres épocas sobre 8,513 positivos y 69,122 negativos difíciles, usando BCE ponderada con $\texttt{pos\_weight}=8$. La pérdida de validación descendió de 0.00233 en la primera época a $6.51\times10^{-5}$ en la tercera, que se seleccionó como checkpoint final.
 
