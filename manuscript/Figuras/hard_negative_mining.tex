@@ -32,6 +32,6 @@
     {entidades distintas, dentro del top-$K$};
 
 \end{tikzpicture}
-\caption{Construcción del conjunto de pares mediante \textit{Hard Negative Mining}. El top-$K$ se determina por la similitud en el espacio métrico aprendido por el Bi-Encoder: los pares dentro del top-$K$ son cercanos y los pares fuera de él, son lejanos. Todos los positivos ya conocidos se mantienen; los negativos difíciles se añaden al conjunto de entrenamiento del Cross-Encoder.}
+\caption{Construcción del conjunto de pares mediante la selección de negativos difíciles. El top-$K$ se determina por la similitud en el espacio métrico aprendido por el Bi-Encoder: los pares dentro del top-$K$ son cercanos y los pares fuera de él, son lejanos. Todos los positivos ya conocidos se mantienen; los negativos difíciles se añaden al conjunto de entrenamiento del Cross-Encoder.}
 \label{fig:hard_negative_mining}
 \end{figure}

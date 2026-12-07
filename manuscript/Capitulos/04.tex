@@ -419,31 +419,38 @@ Un modelo preentrenado adquiere representaciones generales del lenguaje, y el pa
 Los registros del conjunto de prueba se serializaron con la variante \texttt{notok\_skipnull}, porque los modelos preentrenados no incluyen en su vocabulario los tokens especiales de las variantes \texttt{tok}. La recuperación se evaluó en las seis direcciones posibles entre las tres bases de datos, con el procedimiento y las métricas de la Sección~\ref{sec:metricas_recuperacion}. De este modo, la comparación directa del efecto del ajuste fino corresponde al Bi-Encoder BETO entrenado con la misma variante.
 
 % ==============================================================================
-% 4.5 MINERÍA DE NEGATIVOS DIFÍCILES
+% 4.5 CONJUNTO DE DATOS DEL CROSS-ENCODER: SELECCIÓN DE NEGATIVOS DIFÍCILES
 % ==============================================================================
-\section{Minería de negativos difíciles (\textit{Hard Negative Mining})}
+\section{Conjunto de datos del Cross-Encoder: selección de negativos difíciles}
 \label{sec:hnm}
 
-Como se describió en la Sección~\ref{sec:arquitectura_general}, el Cross-Encoder solo evalúa los candidatos que recupera el Bi-Encoder. Por ello, su conjunto de entrenamiento debe reflejar esa misma situación: pares plausibles, entre los cuales los negativos son difíciles de distinguir de los positivos. Para construirlo se implementa una estrategia de \textit{Hard Negative Mining} (HNM). En este contexto, minar negativos no significa obtener datos nuevos, sino seleccionar entre los pares de entidades distintas aquellos que el Bi-Encoder considera más similares y que, por ello, constituyen ejemplos difíciles para el clasificador.
+Así como la Sección~\ref{sec:be_dataset} describe los pares de registros con los que se entrena el Bi-Encoder, esta sección describe la construcción del conjunto de pares del Cross-Encoder. Como se describió en la Sección~\ref{sec:arquitectura_general}, el Cross-Encoder solo evalúa los candidatos que recupera el Bi-Encoder. Por ello, su conjunto de datos debe reflejar esa misma situación: pares formados por un registro de consulta y uno de sus candidatos, es decir, registros que el Bi-Encoder sitúa cerca en el espacio métrico y que, por tanto, podrían corresponder a la misma entidad. Para construirlo se aplica una selección de negativos difíciles (\textit{Hard Negative Mining}): todos los registros se codifican con el Bi-Encoder entrenado y se identifican los pares que este no separa con claridad, en particular los de entidades distintas que quedan cerca en el espacio métrico, llamados negativos difíciles. El procedimiento no genera datos nuevos; solo selecciona, entre los pares existentes, los que constituyen ejemplos difíciles para el clasificador.
 
-Antes de clasificar los pares por dificultad, se realiza el siguiente procedimiento de recuperación:
-
-\begin{enumerate}
-\item El Bi-Encoder codifica los registros vinculables del \textit{split} a \textit{embeddings} proyectados al espacio métrico aprendido en la Sección~\ref{sec:bi_encoder}.
-\item Cada registro se considera sucesivamente como un registro de consulta (\textit{query}); para cada consulta se recuperan sus $K$ vecinos más cercanos en dicho espacio, según su similitud coseno.
-\end{enumerate}
-
-De manera independiente de esta recuperación, los positivos conocidos se construyen dentro de cada \textit{split} agrupando los registros por \texttt{entity\_id}. Para cada entidad se incluyen todas las combinaciones no dirigidas de registros pertenecientes a fuentes distintas, una sola vez y con etiqueta positiva; el protocolo reportado no submuestrea estos pares.
-
-Con los vecinos recuperados se construye el conjunto de pares de la siguiente manera:
+El procedimiento se aplica por separado a cada subconjunto de la partición descrita en la Sección~\ref{sec:division_experimental}, con el Bi-Encoder entrenado sobre la variante \texttt{tok\_skipnull} y $K=20$; así se obtienen los conjuntos de entrenamiento, validación y prueba del Cross-Encoder. Dentro de cada subconjunto:
 
 \begin{enumerate}
-\item Para cada registro de ancla se recuperan sus $K$ vecinos más cercanos mediante el Bi-Encoder y se conservan únicamente los pares entre fuentes distintas.
-\item Todos los pares positivos conocidos se incluyen en el conjunto. Si un positivo aparece entre los vecinos Top-$K$ en al menos una de sus dos direcciones, se clasifica como \textit{positive}; si no aparece en ninguna, se identifica como \textit{hard positive}, pues representa una omisión de la etapa de recuperación.
-\item Se añaden como negativos difíciles los vecinos de distinta entidad que aparecen entre los $K$ más cercanos. Los negativos que no son recuperados se excluyen, pues no llegarían al Cross-Encoder durante la operación del sistema.
+\item El Bi-Encoder codifica los registros vinculables, es decir, los de entidades presentes en al menos dos bases de datos. Cada registro, como consulta, recupera sus $K$ vecinos más cercanos por similitud coseno, y se conservan únicamente los pares entre bases de datos distintas.
+\item Los positivos conocidos se construyen agrupando los registros por \texttt{entity\_id}: para cada entidad se incluyen, una sola vez y con etiqueta positiva, todas las combinaciones no dirigidas de registros de bases de datos distintas, sin submuestreo. Si un positivo aparece entre los $K$ vecinos en al menos una de sus dos direcciones, se identifica como \textit{positivo}; si no aparece en ninguna, como \textit{positivo difícil}, pues representa una omisión de la etapa de recuperación.
+\item Se añaden como negativos difíciles los vecinos de distinta entidad que aparecen entre los $K$ más cercanos. Los negativos que no se recuperan se excluyen, pues no llegarían al Cross-Encoder durante la operación del sistema.
 \end{enumerate}
 
-El conjunto resultante conserva los positivos ya identificados previamente y robustece el dataset con negativos realmente difíciles, sin imponer un balance artificial entre las clases. Así, el Cross-Encoder aprende a discriminar los casos que la etapa de recuperación considera como más difíciles, evitando que el entrenamiento quede dominado por negativos triviales. La Figura~\ref{fig:hard_negative_mining} ilustra la estrategia de minería de negativos difíciles.
+El conjunto resultante conserva todos los positivos conocidos y los complementa con negativos difíciles, sin imponer un balance artificial entre las clases. Así, el Cross-Encoder aprende a discriminar los casos que la etapa de recuperación considera más difíciles, en lugar de un entrenamiento dominado por negativos triviales. La Figura~\ref{fig:hard_negative_mining} ilustra la selección, y la Tabla~\ref{tab:hnm_pares} resume el número de pares de cada subconjunto.
+
+\begin{table}[H]
+\centering
+\caption{Pares del conjunto de datos del Cross-Encoder por subconjunto}
+\label{tab:hnm_pares}
+\small
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Subconjunto} & \textbf{Positivos} & \textbf{Negativos difíciles} & \textbf{Negativos : positivo} \\
+\midrule
+Entrenamiento & 8,513 & 69,122 & 8.12 \\
+Validación    & 1,851 & 14,415 & 7.79 \\
+Prueba        & 1,860 & 14,490 & 7.79 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \input{Figuras/hard_negative_mining}
 

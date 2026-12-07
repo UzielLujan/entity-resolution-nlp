@@ -111,11 +111,16 @@ BETO con ajuste fino (MNRL) & 0.9835 & 1.0000 & 0.9997 & 11.0866 \\
 
 
 % ==============================================================================
-% 5.3 HARD NEGATIVE MINING
+% 5.4 SELECCIÓN DE NEGATIVOS DIFÍCILES
 % ==============================================================================
-\section{Hard Negative Mining}
+\section{Selección de negativos difíciles}
 
-Con el Bi-Encoder entrenado sobre la variante \texttt{tok\_skipnull} se recuperaron los 20 candidatos más similares por registro para construir los pares del Cross-Encoder. El procedimiento generó 8,513 pares positivos y 69,122 negativos difíciles en entrenamiento; 1,851 y 14,415 en validación; y 1,860 y 14,490 en test, respectivamente.
+Con el Bi-Encoder entrenado sobre la variante \texttt{tok\_skipnull} se recuperaron los 20 candidatos más similares por registro en cada subconjunto, lo que produjo los conjuntos de pares de la Tabla~\ref{tab:hnm_pares}:
+\begin{itemize}
+    \item \textbf{Entrenamiento:} 77,635 pares, con 8.12 negativos difíciles por cada positivo.
+    \item \textbf{Validación:} 16,266 pares.
+    \item \textbf{Prueba:} 16,350 pares.
+\end{itemize}
 
 No se observaron positivos difíciles en las tres particiones: todos los pares positivos conocidos aparecieron en los primeros 20 candidatos. Este resultado confirma que el Bi-Encoder conserva la cobertura necesaria para la segunda etapa. Sin embargo, no demuestra cobertura sobre coincidencias ausentes del \textit{silver standard}; esa limitación se retoma en la discusión final.
 
