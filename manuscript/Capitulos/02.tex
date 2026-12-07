@@ -140,7 +140,7 @@ En consecuencia, el número de probabilidades condicionales que deben estimarse 
 
 En conjunto, estos enfoques representan las palabras como unidades discretas y dependen de la observación explícita de términos o secuencias particulares. Por ello, tienen dificultades para capturar similitudes semánticas entre palabras relacionadas y generalizar a combinaciones que no aparecen en el corpus.
 
-Esta limitación motivó el desarrollo de modelos de lenguaje con redes neuronales basados en representaciones distribuidas de palabras. Una \textbf{representación distribuida} es una forma de representar una palabra mediante un vector denso de valores reales, donde la información sobre su significado no está almacenada en una sola posición, sino distribuida entre todas sus dimensiones. En el modelo propuesto por Bengio et al.~\cite{bengio2003}, cada palabra $w \in V$ se asocia con un vector continuo $C(w) \in \mathbb{R}^d$. Estos vectores se almacenan en una matriz de embeddings compartida $C \in \mathbb{R}^{\lvert V\rvert \times d}$, donde $d$ es la dimensión de la representación y, usualmente, $d \ll \lvert V\rvert$.
+Esta limitación motivó el desarrollo de modelos de lenguaje con redes neuronales basados en representaciones distribuidas de palabras. Una \textbf{representación distribuida} es una forma de representar una palabra mediante un vector denso de valores reales, donde la información sobre su significado no está almacenada en una sola posición, sino distribuida entre todas sus dimensiones. En el modelo propuesto por Bengio et al.~\cite{bengio2003}, cada palabra $w \in V$ se asocia con un vector continuo $C(w) \in \mathbb{R}^d$. Estos vectores se almacenan en una matriz de \textit{embeddings} compartida $C \in \mathbb{R}^{\lvert V\rvert \times d}$, donde $d$ es la dimensión de la representación y, usualmente, $d \ll \lvert V\rvert$.
 
 En este modelo, una red neuronal \textit{feedforward} toma los vectores de las $n-1$ palabras previas $(w_{t-n+1}, \ldots, w_{t-1})$, las concatena en un solo vector de entrada y las transforma mediante capas con parámetros aprendibles para obtener a la salida un vector que asigna una puntuación $y_i$ a cada palabra $i$ del vocabulario. La probabilidad condicional de la siguiente palabra se calcula entonces mediante la función \textit{softmax}:
 
@@ -149,7 +149,7 @@ P(w_t = i \mid w_{t-n+1}, \ldots, w_{t-1}) = \frac{\exp(y_i)}{\sum_{j=1}^{\lvert
 \]
 
 
-Al entrenar la red para predecir la siguiente palabra, los gradientes ajustan simultáneamente la matriz de embeddings $C$. De este proceso, emergen relaciones semánticas en el espacio vectorial continuo, agrupando palabras que comparten contextos similares en regiones cercanas sin necesidad de etiquetado manual.
+Al entrenar la red para predecir la siguiente palabra, los gradientes ajustan simultáneamente la matriz de \textit{embeddings} $C$. De este proceso, emergen relaciones semánticas en el espacio vectorial continuo, agrupando palabras que comparten contextos similares en regiones cercanas sin necesidad de etiquetado manual.
 
 Sin embargo, este enfoque presentaba dos limitaciones computacionales severas: el cálculo del denominador en la función \textit{softmax} escala linealmente con el tamaño del vocabulario $\mathcal{O}(\lvert V\rvert)$ en cada paso, y la capa de entrada exige fijar un tamaño de ventana $n-1$ rígido y de corto alcance.
 
@@ -400,7 +400,7 @@ donde $\mathbf H_t\in\mathbb{R}^{d}$ es la fila $t$ de $\mathbf H=T_\theta(x)$. 
 
 \input{Figuras/bi_encoder_siamese}
 
-Una vez codificados los registros, su similitud puede calcularse mediante la similitud o distancia coseno entre sus representaciones. SBERT utiliza esta función para comparar embeddings durante la inferencia en tareas de similitud textual semántica~\cite{reimers2019}. El coseno depende del ángulo entre los vectores y es invariante ante el reescalamiento de los vectores por constantes positivas; por tanto, la comparación se basa en la orientación relativa que las representaciones adquieren en el espacio aprendido:
+Una vez codificados los registros, su similitud puede calcularse mediante la similitud o distancia coseno entre sus representaciones. SBERT utiliza esta función para comparar \textit{embeddings} durante la inferencia en tareas de similitud textual semántica~\cite{reimers2019}. El coseno depende del ángulo entre los vectores y es invariante ante el reescalamiento de los vectores por constantes positivas; por tanto, la comparación se basa en la orientación relativa que las representaciones adquieren en el espacio aprendido:
 
 \[
 \operatorname{sim}_\theta(x_a,x_b)=
@@ -408,13 +408,13 @@ Una vez codificados los registros, su similitud puede calcularse mediante la sim
 {\lVert\mathbf{z}_a\rVert_2\lVert\mathbf{z}_b\rVert_2}.
 \]
 
-La normalización mediante la norma $L_2$ proyecta los embeddings sobre la hiperesfera unitaria y elimina el efecto de su magnitud, de modo que el coseno cuantifica únicamente su orientación relativa~\cite{manning2008}.
+La normalización mediante la norma $L_2$ proyecta los \textit{embeddings} sobre la hiperesfera unitaria y elimina el efecto de su magnitud, de modo que el coseno cuantifica únicamente su orientación relativa~\cite{manning2008}.
 Sean
 \[
 \widehat{\mathbf{z}}_a=\mathbf{z}_a/\lVert\mathbf{z}_a\rVert_2 \quad \text{y} \quad \widehat{\mathbf{z}}_b=\mathbf{z}_b/\lVert\mathbf{z}_b\rVert_2
 \]
 
-los embeddings normalizados. Entonces,
+los \textit{embeddings} normalizados. Entonces,
 
 \[
 \operatorname{sim}_\theta(x_a,x_b)
@@ -424,7 +424,7 @@ los embeddings normalizados. Entonces,
 =2-2\operatorname{sim}_\theta(x_a,x_b).
 \]
 
-Por lo tanto, sobre embeddings normalizados, maximizar la similitud coseno, maximizar el producto punto y minimizar la distancia euclidiana producen el mismo ordenamiento de vecinos. Esta equivalencia no se extiende a cualquier función de distancia. Por ejemplo, SBERT reportó resultados aproximadamente equivalentes al utilizar la distancia Manhattan negativa, pero se trata de un resultado empírico específico de sus experimentos y no de una identidad matemática general~\cite{reimers2019}. En este trabajo se utiliza la similitud coseno por su interpretación angular y por su compatibilidad directa con la normalización y la recuperación vectorial.
+Por lo tanto, sobre \textit{embeddings} normalizados, maximizar la similitud coseno, maximizar el producto punto y minimizar la distancia euclidiana producen el mismo ordenamiento de vecinos. Esta equivalencia no se extiende a cualquier función de distancia. Por ejemplo, SBERT reportó resultados aproximadamente equivalentes al utilizar la distancia Manhattan negativa, pero se trata de un resultado empírico específico de sus experimentos y no de una identidad matemática general~\cite{reimers2019}. En este trabajo se utiliza la similitud coseno por su interpretación angular y por su compatibilidad directa con la normalización y la recuperación vectorial.
 
 De esta forma, para un registro de consulta $a\in A$, la etapa de recuperación permite seleccionar los $K$ registros de $B$ con mayor similitud:
 
@@ -461,7 +461,7 @@ T_\phi(x_{a,b})
 \in\mathbb R^{L\times d},
 \]
 
-donde $L$ es la longitud total en tokens de la secuencia concatenada y $d$ es la dimensión de los estados ocultos de la última capa (por ejemplo, $d=768$ en BERT-base). En consecuencia, el modelo no produce primero dos embeddings independientes, sino una representación contextualizada que depende simultáneamente de ambos registros.
+donde $L$ es la longitud total en tokens de la secuencia concatenada y $d$ es la dimensión de los estados ocultos de la última capa (por ejemplo, $d=768$ en BERT-base). En consecuencia, el modelo no produce primero dos \textit{embeddings} independientes, sino una representación contextualizada que depende simultáneamente de ambos registros.
 
 En cada capa del Transformer, las consultas, claves y valores se calculan, mediante las proyecciones descritas en la Sección~\ref{sec:autoatencion}, a partir de todos los tokens de la secuencia conjunta~\cite{vaswani2017,devlin2019}. Si se omiten los tokens especiales para simplificar la notación, la matriz de pesos de atención puede representarse por bloques como
 
