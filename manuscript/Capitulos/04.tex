@@ -109,12 +109,15 @@ Esta heterogeneidad de cobertura no es un obstáculo para el enfoque propuesto, 
 % 4.2 ARQUITECTURA GENERAL Y EL PROBLEMA O(N^2)
 % ==============================================================================
 \section{Arquitectura general del sistema: recuperación de candidatos y clasificación de pares}
+\label{sec:arquitectura_general}
 
 Los modelos de lenguaje preentrenados como BERT (\textit{Bidirectional Encoder Representations from Transformers}) ofrecen una vía para abordar la heterogeneidad estructural descrita en la sección anterior. Su representación textual permite procesar registros con atributos faltantes sin requerir imputación de datos; sin embargo, esto no garantiza una robustez intrínseca ante la ausencia de información, pues el impacto depende del patrón de faltantes y de la capacidad del modelo para discriminar con los atributos disponibles. Su aplicación directa al problema de ligado de registros enfrenta además una barrera computacional inmediata: la comparación exhaustiva.
 
 Dadas dos bases de datos $A$ y $B$ con $n$ y $m$ registros respectivamente, el enfoque ingenuo de evaluar todos los pares posibles tiene complejidad $\mathcal{O}(n \cdot m)$. En el caso concreto del INER, los volúmenes de las tres fuentes (4,278 registros en Comorbilidad, 4,632 en Económico y 14,796 en Trabajo Social) generan productos cartesianos del orden de decenas de millones de pares. Por ejemplo, alinear Comorbilidad contra Económico produce aproximadamente 19.8 millones de combinaciones, y Comorbilidad contra Trabajo Social alcanza 63.3 millones (Figura~\ref{fig:cubo_producto_cartesiano}). Evaluar cada uno de estos millones de pares con un modelo complejo, como un Transformer, resulta computacionalmente inviable, incluso con procesadores optimizados para cómputo en paralelo (GPU).
 
 \input{Figuras/cubo_producto_cartesiano}
+
+Además de su costo, el producto cartesiano está dominado por pares negativos: en dos bases del INER, la proporción entre pares de distintas entidades y de la misma entidad es de aproximadamente 15,387:1. Un clasificador ingenuo que siempre predijera ``negativo'' alcanzaría una exactitud del 99.99\% sin aprender nada, lo que invalida la exactitud global como indicador de calidad.
 
 El sistema propuesto adopta la arquitectura en dos etapas descrita en la Sección~\ref{sec:estado_arte}: recuperación de candidatos y clasificación de pares de registros. En la primera etapa, un Bi-Encoder codifica cada registro de forma separada en un vector denso; después, cada registro actúa como consulta y se recuperan, mediante similitud coseno, sus $K$ registros más similares, de los cuales se conservan como candidatos únicamente los que pertenecen a una base de datos distinta de la del registro de consulta. En la segunda etapa, un Cross-Encoder procesa conjuntamente cada par formado por un registro de consulta y uno de sus candidatos, lo que permite modelar, mediante autoatención, interacciones cruzadas entre los tokens de ambos registros; a partir de esa representación conjunta produce la decisión de ligado. De este modo, el Cross-Encoder evalúa como máximo $K$ pares por registro, en lugar de comparar cada registro con todos los de las otras bases de datos.
 
@@ -125,22 +128,26 @@ Esta arquitectura asigna a cada etapa un objetivo distinto. La recuperación de 
 Antes de describir cada etapa en detalle, es necesario resolver un problema transversal: los modelos Transformer procesan secuencias de texto, no filas de una base de datos. La siguiente sección aborda el mecanismo de serialización que convierte los registros tabulares del INER en secuencias de texto plano sin perder la estructura semántica de los datos.
 
 % ==============================================================================
-% 4.3 EARLY FUSION Y TOKENS (Ahora tiene sentido)
+% 4.3 REPRESENTACIÓN DE ENTRADAS: FUSIÓN TEMPRANA
 % ==============================================================================
 \section{Representación de entradas: Fusión Temprana (\textit{Early Fusion})}
 \label{sec:early_fusion}
 
 Para que un Transformer pueda procesar un registro tabular, es necesario traducir la estructura de filas y columnas de las bases de datos a una secuencia lineal de tokens, análoga al texto en lenguaje natural. Esta traducción debe preservar la semántica de los datos y permitir que el modelo aprenda relaciones entre atributos incluso cuando estos provienen de fuentes distintas, con esquemas heterogéneos y un alto porcentaje de valores nulos.
 
-En la sección anterior se definió el concepto de \textbf{bloque semántico} como una abstracción en la que cada registro es la unión de varios bloques de información, cada uno análogo a una modalidad distinta. La propuesta presentada preserva esta estructura mediante una \textbf{serialización} que concatena los bloques semánticos de cada registro, donde cada bloque contiene sus atributos en formato clave-valor. Este enfoque constituye una estrategia de \textit{fusión temprana} (\textit{early fusion}), en la que todos los atributos de un registro se combinan en una sola cadena de texto antes de ser alimentada al modelo. En contraste, la fusión tardía codificaría cada bloque por separado y combinaría las representaciones posteriormente, lo que implicaría una mayor carga computacional y complejidad al requerir un modelo codificador por modalidad.
+En la Sección~\ref{sec:bloques_semanticos} se definió el concepto de \textbf{bloque semántico} como una abstracción en la que cada registro es la unión de varios bloques, cada uno análogo a una modalidad de información distinta. La propuesta de este trabajo preserva dicha estructura mediante un proceso de \textbf{serialización} que concatena los bloques semánticos de cada registro, donde cada bloque contiene sus atributos en formato clave-valor. Este enfoque constituye una estrategia de \textit{fusión temprana} (\textit{early fusion}), en la que todos los atributos de un registro se combinan en una sola secuencia de texto antes de ser alimentada al modelo. En contraste, una estrategia de fusión tardía codificaría cada bloque por separado y combinaría las representaciones posteriormente, lo que implicaría una mayor carga computacional y complejidad al requerir un modelo codificador por modalidad.
 
-La ventaja de la fusión temprana, además de la simplicidad en la implementación, es que el mecanismo de atención del Transformer puede modelar las interacciones entre cualquier par de atributos desde la primera capa de manera autónoma, sin requerir ingeniería de características, supuestos sobre importancia relativa de columnas ni depender de valores no nulos en campos específicos.
+Al requerir de un solo codificador, en lugar de uno por bloque como en la fusión tardía, la fusión temprana simplifica la implementación de la arquitectura del sistema. Además, permite que el mecanismo de atención del Transformer modele las interacciones entre los atributos de un registro, incluso de bloques distintos, durante todo el procesamiento de la secuencia, y no solo al combinar representaciones ya calculadas, sin necesidad de una etapa previa de ingeniería de características, sin supuestos sobre la importancia relativa de las columnas y sin exigir que un campo específico, como el expediente, esté presente en el registro.
 
 El formato de serialización sigue una estructura de clave-valor etiquetada mediante tokens especiales adoptada de la arquitectura Ditto~\cite{li2020}. En dicha arquitectura, cada atributo se representa con los tokens \texttt{[COL]} y \texttt{[VAL]} para indicar el inicio del nombre del atributo y de su valor respectivamente, enseñando al modelo la estructura relacional clave-valor. Sobre esta base, este trabajo introduce una extensión jerárquica: los tokens \texttt{[BLK\_ID]}, \texttt{[BLK\_CLIN]}, etc., delimitan los bloques semánticos definidos en la Sección~\ref{sec:bloques_semanticos}, permitiendo que el modelo aprenda la pertenencia de cada atributo a su bloque y pondere la importancia relativa de cada modalidad. Un bloque se incluye en la secuencia solo si el registro aporta información sobre él: cuando la base de datos de origen no contempla el bloque, o cuando todas sus columnas son nulas en ese registro, el bloque completo se omite, incluido su token.
 
-En la arquitectura de Ditto se proponen además dos mecanismos complementarios: la \textit{tipificación de segmentos} (\textit{span typing}), que inserta tokens especiales alrededor de segmentos de un tipo reconocido (por ejemplo, \texttt{[LAST]}\,\ldots\,\texttt{[/LAST]} para los últimos cuatro dígitos de un teléfono) para que el mecanismo de atención alinee segmentos del mismo tipo, y la \textit{normalización de segmentos} (\textit{span normalization}), que reescribe segmentos sintácticamente distintos pero equivalentes en una misma cadena (por ejemplo, ``5~\%'' y ``5.00~\%'' como ``5.0\%'')~\cite{li2020}. Ambos mecanismos fueron considerados durante el diseño, pero se descartaron en la implementación final: en los registros del INER, la variabilidad de formato en esos campos es limitada y el modelo puede aprender las correspondencias sintácticas mediante el entrenamiento contrastivo que se describe en las secciones siguientes, sin necesidad de etiquetas adicionales.
+La estructura clave-valor hace explícita la correspondencia entre columnas de distintas fuentes aunque sus nombres difieran: el modelo puede relacionar \texttt{[COL] nombre} en Comorbilidad con \texttt{[COL] NOMBRE\_DEL\_PACIENTE} en Económico. Además, la serialización es determinista e independiente del orden de las columnas originales, lo que garantiza su reproducibilidad.
 
-Para evaluar las decisiones de representación se generaron cuatro variantes. En la serialización de Ditto, un valor ausente se escribe como el texto \texttt{NULL}~\cite{li2020}; las variantes de este trabajo que conservan los nulos siguen esa misma convención dentro de los bloques incluidos en la secuencia.
+Ditto propone además dos mecanismos complementarios~\cite{li2020}: la \textit{tipificación de segmentos} (\textit{span typing}), que marca con tokens especiales los segmentos de un tipo reconocido, como los últimos dígitos de un teléfono, y la \textit{normalización de segmentos} (\textit{span normalization}), que reescribe en una misma cadena segmentos equivalentes, como ``5~\%'' y ``5.00~\%''. Ninguno de los dos se incorporó: la variabilidad de formato de los registros del INER, documentada en el Capítulo~\ref{cap:datos}, se conservó como parte de los datos, de modo que el modelo aprenda a tolerarla en lugar de eliminarla mediante una normalización previa.
+
+\subsection{Variantes de serialización}
+
+Para evaluar cómo el uso de tokens especiales y el tratamiento de los valores nulos afectan el desempeño del modelo, se generaron cuatro variantes de serialización, que se comparan entrenando un Bi-Encoder con cada una (Sección~\ref{sec:bi_encoder}). En la serialización implementada en Ditto, un valor ausente se escribe como el texto \texttt{NULL}~\cite{li2020}; las variantes de este trabajo que conservan los nulos siguen esa misma convención dentro de los bloques incluidos en la secuencia.
 \begin{itemize}
     \item \texttt{tok\_keepnull}: utiliza tokens especiales estructurales y conserva los valores nulos como \texttt{NULL}.
     \item \texttt{tok\_skipnull}: utiliza los mismos tokens especiales y omite las columnas con valores nulos.
@@ -151,15 +158,41 @@ Para evaluar las decisiones de representación se generaron cuatro variantes. En
 La Figura~\ref{fig:serializacion_early_fusion} ilustra la serialización de un registro de Económico con la variante \texttt{tok\_skipnull}, la que emplean el Bi-Encoder y el Cross-Encoder.
 \input{Figuras/serializacion_early_fusion}
 
-En las variantes \texttt{tok}, los siete tokens especiales estructurales (\texttt{[BLK\_ID]}, \texttt{[BLK\_CLIN]}, \texttt{[BLK\_GEO]}, \texttt{[BLK\_SOCIO]}, \texttt{[BLK\_ADMIN]}, \texttt{[COL]} y \texttt{[VAL]}) se registraron en el vocabulario del tokenizador y se redimensionó la capa de \textit{embeddings} del modelo. Para evitar que la inicialización aleatoria de estos nuevos vectores introdujera ruido, el \textit{embedding} de cada token nuevo se inicializó con el promedio de los \textit{embeddings} de tokens de un conjunto de palabras ancla en español relacionadas con su función (por ejemplo, ``identidad'', ``identificación'', ``paciente'', ``nombre'' y ``persona'' para \texttt{[BLK\_ID]}, o ``campo'', ``columna'', ``atributo'' y ``variable'' para \texttt{[COL]}), siguiendo una estrategia de inicialización informada (\textit{warm initialization}).
+\subsection{Tokens especiales y longitud de las secuencias}
 
-Esta representación tiene tres propiedades deseables. Primera, preserva la semántica de los bloques y permite que el modelo pondere su importancia mediante la atención. Segunda, la estructura clave-valor hace explícita la correspondencia entre columnas de distintas fuentes aunque los nombres difieran; el modelo aprende que \texttt{[COL] nombre} en una base y \texttt{[COL] NOMBRE\_DEL\_PACIENTE} en otra apuntan al mismo tipo de información. Tercera, la serialización es completamente determinista e independiente del orden de las columnas originales, lo que garantiza reproducibilidad.
-
-Dado que los modelos Transformer imponen un límite estricto de tokens de entrada, se midió la longitud de los registros de cada variante con el tokenizador registrado del Bi-Encoder final, incluyendo los tokens de inicio y separación y sin aplicar truncamiento. La Tabla~\ref{tab:tokens_comparativo} resume los 23,706 registros de cada variante.
+En las variantes \texttt{tok}, los siete tokens especiales estructurales se registraron en el vocabulario del tokenizador y se redimensionó la capa de \textit{embeddings} del modelo:
+\begin{itemize}\raggedright
+    \item \textbf{Tokens de bloque:} \texttt{[BLK\_ID]}, \texttt{[BLK\_CLIN]}, \texttt{[BLK\_GEO]}, \texttt{[BLK\_SOCIO]} y \texttt{[BLK\_ADMIN]}.
+    \item \textbf{Tokens de atributo:} \texttt{[COL]} y \texttt{[VAL]}.
+\end{itemize}
+Para evitar que la inicialización aleatoria de estos nuevos vectores introdujera ruido, se siguió una estrategia de inicialización informada (\textit{warm initialization}): el \textit{embedding} de cada token nuevo se inicializó con el promedio de los \textit{embeddings} de los tokens que componen un conjunto de palabras ancla en español relacionadas con su función. La Tabla~\ref{tab:warm_init} muestra las palabras ancla de cada token.
 
 \begin{table}[H]
 \centering
-\caption{Longitud real de los registros serializados por variante, medida con el tokenizador del Bi-Encoder}
+\caption{Palabras ancla empleadas en la inicialización informada de los tokens especiales}
+\label{tab:warm_init}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{3cm} >{\raggedright\arraybackslash}p{10cm}}
+\toprule
+\textbf{Token} & \textbf{Palabras ancla} \\
+\midrule
+\texttt{[BLK\_ID]}    & identidad, identificación, paciente, nombre, persona \\
+\texttt{[BLK\_CLIN]}  & clínico, diagnóstico, médico, patología, enfermedad \\
+\texttt{[BLK\_GEO]}   & geográfico, ubicación, dirección, ciudad, municipio \\
+\texttt{[BLK\_SOCIO]} & socioeconómico, social, económico, ocupación, ingreso \\
+\texttt{[BLK\_ADMIN]} & administrativo, expediente, folio, registro \\
+\midrule
+\texttt{[COL]}        & campo, columna, atributo, variable \\
+\texttt{[VAL]}        & valor, dato, resultado, información \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Las arquitecturas de tipo Transformer procesan como máximo un número fijo de tokens de entrada, conocido como ventana de contexto; en BETO, el modelo preentrenado sobre el que se construyen ambas etapas, este límite es de 512 tokens. Por ello, se midió la longitud de los registros de cada variante con el tokenizador de BETO extendido con los siete tokens especiales. La Tabla~\ref{tab:tokens_comparativo} resume los 23,706 registros de cada variante.
+
+\begin{table}[H]
+\centering
+\caption{Cantidad de tokens por registro serializado en cada variante, medida con el tokenizador de BETO extendido con los tokens especiales}
 \label{tab:tokens_comparativo}
 \small
 \begin{tabular}{>{\raggedright\arraybackslash}p{5cm}
@@ -177,23 +210,36 @@ Dado que los modelos Transformer imponen un límite estricto de tokens de entrad
 \end{tabular}
 \end{table}
 
-Ningún registro individual supera el límite de 512 tokens configurado en el Bi-Encoder (el máximo observado es de 368 tokens en \texttt{tok\_keepnull}), por lo que esta etapa no aplica truncamiento. Como era esperable, los tokens especiales estructurales incrementan la longitud de las secuencias: al comparar variantes con el mismo tratamiento de nulos, las variantes con tokens son más largas que sus equivalentes sin tokens. Por otra parte, omitir los valores nulos reduce la longitud promedio respecto a conservarlos, tanto con tokens como sin ellos.
+Ningún registro excede el límite de 512 tokens; el máximo observado es de 368, en \texttt{tok\_keepnull}. Agregar los tokens especiales y conservar los valores nulos aumenta la cantidad de tokens de cada registro: por ello, \texttt{tok\_keepnull} produce las secuencias más largas y \texttt{notok\_skipnull}, las más cortas. La situación cambia cuando dos registros se concatenan en una sola secuencia de entrada, como ocurre en el Cross-Encoder (Sección~\ref{sec:cross_encoder}), donde una parte de los pares sí puede exceder el límite y ser truncada.
+
+\subsection{División experimental}
+
+Las cuatro variantes contienen los mismos registros y etiquetas de entidad y difieren únicamente en su serialización; por ello, comparten la misma partición experimental.
+Esta división del dataset se realiza a nivel de entidad, en proporción 70/15/15:
+
+\begin{itemize}
+    \item \textbf{Entrenamiento:} 10,697 entidades (16,573 registros).
+    \item \textbf{Validación:} 2,291 entidades (3,560 registros).
+    \item \textbf{Prueba:} 2,295 entidades (3,573 registros).
+\end{itemize}
+
+Realizar la división a nivel de entidad garantiza que todos los registros de una misma persona queden en un solo subconjunto y que ninguna entidad aparezca en más de uno. Si los registros de una entidad se repartieran entre entrenamiento y prueba, el modelo habría visto durante el entrenamiento a personas que después se usan para evaluarlo, y las métricas sobre prueba sobrestimarían su capacidad de generalizar a entidades no vistas. Los pares de entrenamiento de cada etapa se construyen dentro de cada subconjunto, como se describe en las secciones siguientes.
 
 % ==============================================================================
-% 4.4 FASE 1: SBERT
+% 4.4 ETAPA 1: BI-ENCODER
 % ==============================================================================
 \section{Etapa 1: Recuperación de candidatos mediante un Bi-Encoder}
 \label{sec:bi_encoder}
 
 La etapa de recuperación de candidatos emplea una arquitectura \textbf{Bi-Encoder} basada en \textit{Sentence-BERT} (SBERT)~\cite{reimers2019}. A diferencia de un Transformer convencional que procesa un par de secuencias de forma conjunta, el Bi-Encoder utiliza dos codificadores con pesos compartidos (arquitectura siamesa) que procesan cada registro de forma independiente. Cada registro serializado se pasa por el mismo Transformer preentrenado y la representación de la secuencia completa se condensa en un vector denso mediante \textit{mean pooling} sobre los tokens de salida de la última capa oculta.
 
-\subsection{Arquitectura y configuración}
+\subsection{Arquitectura}
 
-La Tabla~\ref{tab:biencoder_config} resume la configuración utilizada para el Bi-Encoder final.
+La Tabla~\ref{tab:biencoder_config} resume la arquitectura del Bi-Encoder.
 
 \begin{table}[H]
 \centering
-\caption{Configuración del Bi-Encoder final}
+\caption{Arquitectura del Bi-Encoder}
 \label{tab:biencoder_config}
 \small
 \begin{tabular}{>{\raggedright\arraybackslash}p{4.5cm}
@@ -207,31 +253,11 @@ Estrategia de \textit{pooling} & Promedio de las representaciones de la última 
 Longitud máxima de secuencia & 512 \textit{tokens} \\
 Vocabulario extendido & 7 tokens especiales: \texttt{[BLK\_ID]}, \texttt{[BLK\_CLIN]}, \texttt{[BLK\_GEO]}, \texttt{[BLK\_SOCIO]}, \texttt{[BLK\_ADMIN]}, \texttt{[COL]}, \texttt{[VAL]} \\
 Inicialización tokens & \textit{Warm init}: promedio de los \textit{embeddings} de tokens de palabras ancla en español (ej. \texttt{[BLK\_ID]} $\leftarrow$ \texttt{\{identidad, identificación, paciente, nombre, persona\}}) \\
-\midrule
-\textit{Optimizer} & AdamW con \textit{layer-wise LR decay} (factor 0.95 por capa, preserva morfología española en capas bajas) \\
-\textit{Learning rate} base & $2\times10^{-5}$ \\
-\textit{Warmup ratio} & 0.06 \\
-\textit{Batch size} & 64 \\
-Temperatura MNRL ($\tau$) & 0.07 \\
-Épocas & Máximo 20; mejor \textit{checkpoint} en la época 17 \\
-Pares sintéticos por registro & 0 \\
-\textit{Gradient clipping} & $\max\_norm = 1.0$ \\
-\textit{Mixed precision} & AMP (FP16) \\
-Early stopping & Paciencia de 3 épocas; conserva el modelo con menor pérdida de validación \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-La arquitectura admite intercambiar el \emph{backbone} (BETO o RoBERTa-biomedical) sin cambios en el resto del pipeline. La inicialización \textit{warm} de los siete tokens especiales evita incorporar vectores aleatorios: cada token se inicializa como el centroide de un conjunto de palabras ancla semánticamente relacionadas en español.
-
-\subsection{Función de pérdida: MNRL}
-
-Los parámetros del Bi-Encoder se ajustan minimizando la función de pérdida \textbf{Multiple Negatives Ranking Loss} (MNRL), basada en la estrategia de múltiples negativos en lote de Henderson et al.~\cite{henderson2017} y descrita en la Sección~\ref{sec:mnrl}. Para un lote de $N$ pares positivos $\{(a_i,b_i)\}_{i=1}^{N}$, con la matriz de similitudes $S_{ij}=\operatorname{sim}_\theta(x_{a_i},x_{b_j})/\tau$, la pérdida es
-\[
-\mathcal{L}_{\text{MNRL}}=-\frac{1}{N}\sum_{i=1}^{N}\log\frac{\exp(S_{ii})}{\sum_{j=1}^{N}\exp(S_{ij})}
-\tag{\ref{eq:mnrl}}
-\]
-En este trabajo, $\operatorname{sim}_\theta$ (ecuación~\ref{eq:sim_theta}) es la similitud coseno entre representaciones normalizadas en norma L2: para cada registro de consulta $a_i$, el registro $b_i$ de la misma entidad actúa como positivo, y los demás $N-1$ registros del lote, como negativos.
+La arquitectura admite intercambiar el \emph{backbone} (BETO o RoBERTa-biomedical) sin cambios en el resto del pipeline. La inicialización \textit{warm} de los siete tokens especiales se describe en la Sección~\ref{sec:early_fusion}.
 
 \subsection{Dataset de entrenamiento y aumento de datos}
 
@@ -268,7 +294,47 @@ La implementación permite que $n_{\text{aug}}$ sea un parámetro configurable p
 
 La validación se ejecuta \textbf{solo sobre pares positivos entre fuentes a nivel registro} (sin aumento de datos) para medir el rendimiento real.
 
-\subsection{Recuperación y métricas}
+\subsection{Función de pérdida: MNRL}
+
+Los parámetros del Bi-Encoder se ajustan minimizando la función de pérdida \textbf{Multiple Negatives Ranking Loss} (MNRL), basada en la estrategia de múltiples negativos en lote de Henderson et al.~\cite{henderson2017} y descrita en la Sección~\ref{sec:mnrl}. Para un lote de $N$ pares positivos $\{(a_i,b_i)\}_{i=1}^{N}$, con la matriz de similitudes $S_{ij}=\operatorname{sim}_\theta(x_{a_i},x_{b_j})/\tau$, la pérdida es
+\[
+\mathcal{L}_{\text{MNRL}}=-\frac{1}{N}\sum_{i=1}^{N}\log\frac{\exp(S_{ii})}{\sum_{j=1}^{N}\exp(S_{ij})}
+\tag{\ref{eq:mnrl}}
+\]
+En este trabajo, $\operatorname{sim}_\theta$ (ecuación~\ref{eq:sim_theta}) es la similitud coseno entre representaciones normalizadas en norma L2: para cada registro de consulta $a_i$, el registro $b_i$ de la misma entidad actúa como positivo, y los demás $N-1$ registros del lote, como negativos.
+
+\subsection{Entrenamiento}
+
+El Bi-Encoder se entrenó con MNRL (ecuación~\ref{eq:mnrl}) en lotes de $N=64$ pares positivos, de modo que cada registro de consulta se compara con 63 negativos en cada paso. Como el Bi-Encoder codifica cada registro por separado, las similitudes entre todos los pares del lote se obtienen a partir de una sola codificación de sus $2N$ registros. La temperatura, cuyo efecto sobre la distribución de similitudes se describe en la Sección~\ref{sec:mnrl}, se fijó en $\tau=0.07$ tras una exploración preliminar, sin una búsqueda exhaustiva de hiperparámetros. Puesto que el tamaño del lote determina el número de negativos por consulta, su valor quedó limitado principalmente por la memoria disponible en la GPU. La Tabla~\ref{tab:biencoder_training} resume la configuración de entrenamiento.
+
+\begin{table}[H]
+\centering
+\caption{Configuración de entrenamiento del Bi-Encoder con la variante \texttt{tok\_skipnull}}
+\label{tab:biencoder_training}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{4.5cm}
+                >{\raggedright\arraybackslash}p{10cm}}
+\toprule
+\textbf{Hiperparámetro} & \textbf{Valor} \\
+\midrule
+\textit{Optimizer} & AdamW con \textit{layer-wise LR decay} (factor 0.95 por capa, preserva morfología española en capas bajas) \\
+\textit{Learning rate} base & $2\times10^{-5}$ \\
+\textit{Warmup ratio} & 0.06 \\
+\textit{Batch size} & 64 \\
+Temperatura MNRL ($\tau$) & 0.07 \\
+Épocas & Máximo 20; mejor \textit{checkpoint} en la época 17 \\
+Pares sintéticos por registro & 0 \\
+\textit{Gradient clipping} & $\max\_norm = 1.0$ \\
+\textit{Mixed precision} & AMP (FP16) \\
+Early stopping & Paciencia de 3 épocas; conserva el modelo con menor pérdida de validación \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+El mismo procedimiento se aplicó a cada una de las cuatro variantes de serialización de la Sección~\ref{sec:early_fusion}, entrenando un Bi-Encoder por variante. Las variantes se compararon con las métricas de recuperación descritas en la Sección~\ref{sec:metricas_recuperacion}.
+
+\subsection{Recuperación y métricas de evaluación}
+\label{sec:metricas_recuperacion}
 
 Una vez entrenado, todos los registros se codifican en embeddings L2-normalizados de dimensión $d=768$. La recuperación para una consulta $q$ contra una base $B$ es una búsqueda de $K$ vecinos más cercanos por similitud coseno. La evaluación es \textbf{bidireccional} para cada par de fuentes $A$ y $B$:
 \[
@@ -283,7 +349,6 @@ Como los embeddings tienen norma L2 igual a uno, cada entrada $S_{ij}=\mathbf{q}
 
 Sea $\mathcal{Q}$ el conjunto de consultas y, para cada consulta $q \in \mathcal{Q}$, sea $\mathcal{C}_q$ el conjunto de registros candidatos de la fuente opuesta. Se denota por $P_q \subseteq \mathcal{C}_q$ el subconjunto de candidatos que pertenecen a la misma entidad que $q$, de acuerdo con la etiqueta de referencia. Al ordenar $\mathcal{C}_q$ en forma descendente por similitud coseno, $R_K(q)$ representa los primeros $K$ candidatos recuperados. Todos los valores se promedian sobre las consultas que tienen al menos un positivo en la fuente opuesta.
 
-\paragraph{Cobertura y precisión de la recuperación.}
 Recall@K mide la fracción de los positivos disponibles para una consulta que logra conservarse en la lista corta:
 \begin{equation}
     \operatorname{Recall@}K = \frac{1}{|\mathcal{Q}|}\sum_{q \in \mathcal{Q}}
@@ -298,7 +363,6 @@ En cambio, Precision@K mide qué fracción de las $K$ posiciones recuperadas cor
 \end{equation}
 La primera métrica evalúa si la etapa de recuperación descarta coincidencias reales; la segunda cuantifica la presencia de candidatos no coincidentes que deberán ser examinados por el Cross-Encoder. Se reportan ambas métricas para $K \in \{1, 5, 10, 20, 50\}$.
 
-\paragraph{Posición de los candidatos recuperados.}
 Para cada consulta, sea $r_q$ la posición del primer elemento de $P_q$ en la lista completa de $\mathcal{C}_q$. El rango recíproco medio (\textit{Mean Reciprocal Rank}, MRR) se define como
 \begin{equation}
     \operatorname{MRR} = \frac{1}{|\mathcal{Q}|}\sum_{q \in \mathcal{Q}}\frac{1}{r_q}.
@@ -306,7 +370,6 @@ Para cada consulta, sea $r_q$ la posición del primer elemento de $P_q$ en la li
 \end{equation}
 Un valor cercano a uno indica que el primer candidato correcto aparece sistemáticamente en las primeras posiciones, incluso cuando hay más de una coincidencia válida para una misma consulta.
 
-\paragraph{Separación en el espacio métrico.}
 Las métricas de ranking descritas anteriormente dependen solo del orden de los candidatos que recupera el modelo, no de cuánto logra separar a los positivos de los negativos, algo que depende de la magnitud de sus similitudes. Si dos modelos recuperan todos los positivos dentro de los primeros $K$ lugares, ambos obtienen los mismos Recall@K y Precision@K, aunque uno deje entre ambos grupos un margen mucho mayor que el otro. Para cuantificar esa separación, la métrica descrita a continuación compara las distribuciones de similitud coseno de los pares positivos y negativos.
 
 Se reúnen todas las similitudes de pares positivos en el conjunto $\mathcal{S}_{+}$ y todas las similitudes negativas disponibles para cada consulta en $\mathcal{S}_{-}$. Para $g \in \{+,-\}$, se calculan la media $\mu_g$ y la desviación estándar $\sigma_g$ de las similitudes contenidas en $\mathcal{S}_g$. La separación estandarizada se define como
@@ -318,13 +381,53 @@ Se reúnen todas las similitudes de pares positivos en el conjunto $\mathcal{S}_
 \end{equation}
 Un valor alto indica que los pares positivos y negativos ocupan regiones distinguibles del espacio de \textit{embeddings}, independientemente de una posición específica en la lista de recuperación.
 
+\subsection{Evaluación de referencia sin ajuste fino (\textit{zero-shot})}
+Para contar con una referencia del desempeño previo al ajuste fino, se evaluaron modelos preentrenados con el siguiente protocolo:
+\begin{itemize}
+    \item \textbf{Modelos:} BETO, RoBERTa-biomedical y \texttt{paraphrase-multilingual}, sin actualizar sus pesos ni aplicar MNRL.
+    \item \textbf{Datos de evaluación:} el subconjunto de prueba de \texttt{notok\_skipnull}, representado como \texttt{columna: valor}, sin tokens especiales y omitiendo las columnas con valores nulos.
+    \item \textbf{Recuperación:} para cada modelo se codificaron, con longitud máxima de 512 tokens, los registros de entidades presentes en al menos dos fuentes y se normalizaron los \textit{embeddings} resultantes. La similitud coseno se evaluó en las seis direcciones posibles entre las tres fuentes, usando una fuente como consultas y otra como conjunto de candidatos.
+    \item \textbf{Métricas:} Recall@K (ecuación~\ref{eq:recall_at_k}), Precision@K (ecuación~\ref{eq:precision_at_k}), MRR (ecuación~\ref{eq:mrr}) y $\Delta_{\mathrm{sep}}$ (ecuación~\ref{eq:delta_sep}) para $K \in \{1, 5, 10, 20, 50\}$.
+\end{itemize}
+
 % ==============================================================================
-% 4.5 FASE 2: Ditto
+% 4.5 MINERÍA DE NEGATIVOS DIFÍCILES
+% ==============================================================================
+\section{Minería de negativos difíciles (\textit{Hard Negative Mining})}
+\label{sec:hnm}
+
+Como se describió en la Sección~\ref{sec:arquitectura_general}, el Cross-Encoder solo evalúa los candidatos que recupera el Bi-Encoder. Por ello, su conjunto de entrenamiento debe reflejar esa misma situación: pares plausibles, entre los cuales los negativos son difíciles de distinguir de los positivos. Para construirlo se implementa una estrategia de \textit{Hard Negative Mining} (HNM). En este contexto, minar negativos no significa obtener datos nuevos, sino seleccionar entre los pares de entidades distintas aquellos que el Bi-Encoder considera más similares y que, por ello, constituyen ejemplos difíciles para el clasificador.
+
+Antes de clasificar los pares por dificultad, se realiza el siguiente procedimiento de recuperación:
+
+\begin{enumerate}
+\item El Bi-Encoder codifica los registros vinculables del \textit{split} a \textit{embeddings} proyectados al espacio métrico aprendido en la Sección~\ref{sec:bi_encoder}.
+\item Cada registro se considera sucesivamente como un registro de consulta (\textit{query}); para cada consulta se recuperan sus $K$ vecinos más cercanos en dicho espacio, según su similitud coseno.
+\end{enumerate}
+
+De manera independiente de esta recuperación, los positivos conocidos se construyen dentro de cada \textit{split} agrupando los registros por \texttt{entity\_id}. Para cada entidad se incluyen todas las combinaciones no dirigidas de registros pertenecientes a fuentes distintas, una sola vez y con etiqueta positiva; el protocolo reportado no submuestrea estos pares.
+
+Con los vecinos recuperados se construye el conjunto de pares de la siguiente manera:
+
+\begin{enumerate}
+\item Para cada registro de ancla se recuperan sus $K$ vecinos más cercanos mediante el Bi-Encoder y se conservan únicamente los pares entre fuentes distintas.
+\item Todos los pares positivos conocidos se incluyen en el conjunto. Si un positivo aparece entre los vecinos Top-$K$ en al menos una de sus dos direcciones, se clasifica como \textit{positive}; si no aparece en ninguna, se identifica como \textit{hard positive}, pues representa una omisión de la etapa de recuperación.
+\item Se añaden como negativos difíciles los vecinos de distinta entidad que aparecen entre los $K$ más cercanos. Los negativos que no son recuperados se excluyen, pues no llegarían al Cross-Encoder durante la operación del sistema.
+\end{enumerate}
+
+El conjunto resultante conserva los positivos ya identificados previamente y robustece el dataset con negativos realmente difíciles, sin imponer un balance artificial entre las clases. Así, el Cross-Encoder aprende a discriminar los casos que la etapa de recuperación considera como más difíciles, evitando que el entrenamiento quede dominado por negativos triviales. La Figura~\ref{fig:hard_negative_mining} ilustra la estrategia de minería de negativos difíciles.
+
+\input{Figuras/hard_negative_mining}
+
+% ==============================================================================
+% 4.6 ETAPA 2: CROSS-ENCODER
 % ==============================================================================
 \section{Etapa 2: Clasificación de pares de registros mediante un Cross-Encoder}
 \label{sec:cross_encoder}
 
 La etapa de clasificación de pares recibe los candidatos generados por el Bi-Encoder, como máximo $K$ por registro de consulta, y determina mediante un Cross-Encoder si cada uno corresponde a la misma persona que el registro de consulta. A diferencia del Bi-Encoder, que codifica cada registro de forma independiente, el Cross-Encoder concatena los dos registros serializados en una sola secuencia separada por el token \texttt{[SEP]} y los procesa conjuntamente en una única pasada a través del Transformer. Así, la autoatención opera sobre la secuencia concatenada y permite que cada token de un registro se relacione directamente con cada token del otro, modelando dependencias sutiles que un Bi-Encoder, al proyectar cada registro a un vector independiente, necesariamente pierde.
+
+Por ejemplo, dos pacientes con el mismo nombre y edad pero distinto diagnóstico pueden quedar cerca en el espacio de \textit{embeddings} del Bi-Encoder; el Cross-Encoder, en cambio, puede atender simultáneamente a los valores de \texttt{diagnostico} de ambos registros y detectar la discrepancia aunque el resto de los campos coincidan. Esta sensibilidad tiene un costo: cada par debe procesarse de forma independiente, lo que hace inviable aplicarlo sobre el producto cartesiano completo y justifica el filtro previo del Bi-Encoder.
 
 La Figura~\ref{fig:cross_attention} ilustra este mecanismo de interacción contextual entre ambos registros.
 
@@ -332,11 +435,11 @@ La Figura~\ref{fig:cross_attention} ilustra este mecanismo de interacción conte
 
 \subsection{Arquitectura}
 
-La arquitectura está inspirada en Ditto~\cite{li2020}, un modelo de ligado de registros basado en Transformers que demostró resultados competitivos en múltiples \textit{benchmarks}. La Tabla~\ref{tab:cross_encoder_architecture} resume la configuración.
+La arquitectura está inspirada en Ditto~\cite{li2020}, un modelo de ligado de registros basado en Transformers que demostró resultados competitivos en múltiples \textit{benchmarks}. La Tabla~\ref{tab:cross_encoder_architecture} resume su arquitectura.
 
 \begin{table}[H]
 \centering
-\caption{Configuración del Cross-Encoder (Etapa 2)}
+\caption{Arquitectura del Cross-Encoder}
 \label{tab:cross_encoder_architecture}
 \small
 \begin{tabular}{>{\raggedright\arraybackslash}p{4.5cm} >{\raggedright\arraybackslash}p{10cm}}
@@ -347,7 +450,6 @@ La arquitectura está inspirada en Ditto~\cite{li2020}, un modelo de ligado de r
 \textbf{Head de clasificación} & \texttt{AutoModelForSequenceClassification} con \texttt{num\_labels=1} (clasificación binaria con logit escalar) \\
 \textbf{Entrada} & \texttt{[CLS] $S_a$ [SEP] $S_b$ [SEP]} con \texttt{token\_type\_ids} \\
 \textbf{Salida} & Logit escalar $\to$ \texttt{sigmoid} $\to$ puntuación $s_{\mathrm{raw}} \in [0,1]$ \\
-\textbf{Función de pérdida} & \texttt{BCEWithLogitsLoss(pos\_weight=8)} \\
 \textbf{Longitud máxima} & 512 tokens (compartidos entre ambos registros) \\
 \bottomrule
 \end{tabular}
@@ -404,75 +506,20 @@ z_\theta(x_a,x_b) = \mathbf{W}^{\top} \mathbf{h}_{[\text{CLS}]} + b,
 \qquad
 s_{\mathrm{raw}}(x_a,x_b)=\sigma\left(z_\theta(x_a,x_b)\right),
 \end{equation}
-donde $\mathbf{h}_{[\text{CLS}]}$ es el vector oculto del token \texttt{[CLS]} tras las $L$ capas del Transformer, $\mathbf{W}$ y $b$ son los parámetros de la capa de clasificación y $\sigma$ es la función sigmoide. La salida $s_{\mathrm{raw}}$ está acotada entre cero y uno y ordena los pares según la evidencia aprendida a favor de una misma entidad. Sin embargo, el uso de una sigmoide no garantiza por sí solo que su valor pueda interpretarse como una probabilidad calibrada; esa propiedad se examina posteriormente.
+donde $\mathbf{h}_{[\text{CLS}]}$ es el vector oculto del token \texttt{[CLS]} tras las $L$ capas del Transformer, $\mathbf{W}$ y $b$ son los parámetros de la capa de clasificación y $\sigma$ es la función sigmoide. La salida $s_{\mathrm{raw}}$ está acotada entre cero y uno y ordena los pares según la evidencia aprendida a favor de una misma entidad. Sin embargo, el uso de una sigmoide no garantiza por sí solo que su valor pueda interpretarse como una probabilidad calibrada; esa propiedad se examina en la Sección~\ref{sec:calibracion_incertidumbre}.
 
-\subsection{Clasificación binaria, entrenamiento y decisión}
+\subsection{Función de pérdida: BCE ponderada}
 
-Sea $\mathcal{D}_{\mathrm{train}}=\{(x_i,y_i)\}_{i=1}^{\lvert\mathcal{D}_{\mathrm{train}}\rvert}$ el conjunto de pares producido por la minería de negativos difíciles, donde $x_i=(x_{a,i},x_{b,i})$ representa dos registros serializados y $y_i\in\{0,1\}$ indica si pertenecen a la misma entidad. El Cross-Encoder aprende los parámetros $\theta$ minimizando la entropía cruzada binaria ponderada:
+Sea $\mathcal{D}_{\mathrm{train}}=\{(x_i,y_i)\}_{i=1}^{\lvert\mathcal{D}_{\mathrm{train}}\rvert}$ el conjunto de pares producido por la minería de negativos difíciles (Sección~\ref{sec:hnm}), donde $x_i=(x_{a,i},x_{b,i})$ representa dos registros serializados y $y_i\in\{0,1\}$ indica si pertenecen a la misma entidad. El Cross-Encoder aprende los parámetros $\theta$ minimizando la entropía cruzada binaria ponderada:
 \begin{equation}
     \mathcal{L}(\theta)=-\frac{1}{\lvert\mathcal{D}_{\mathrm{train}}\rvert}\sum_{i=1}^{\lvert\mathcal{D}_{\mathrm{train}}\rvert}\left[w_{+}y_i\log\sigma(z_i)+(1-y_i)\log\left(1-\sigma(z_i)\right)\right],
     \label{eq:weighted_bce}
 \end{equation}
 donde $z_i=z_\theta(x_{a,i},x_{b,i})$ es el logit del $i$-ésimo par y $w_{+}=8$ es el peso asignado a la clase positiva. El conjunto de entrenamiento contiene 8,513 pares positivos y 69,122 negativos difíciles, una razón de 8.12 negativos por positivo; con $w_{+}=8$, el error en cada par positivo pesa en la pérdida aproximadamente lo mismo que el de ocho negativos, de modo que ambas clases aportan una contribución total comparable. Sin esta ponderación, la optimización podría privilegiar una solución que clasifique casi todos los pares como negativos. La implementación usa \texttt{BCEWithLogitsLoss}, que evalúa esta función directamente sobre $z_i$ con una forma numéricamente estable.
 
-Una vez ajustados los parámetros mediante la ecuación~\ref{eq:weighted_bce}, la inferencia produce la puntuación cruda $s_{\mathrm{raw},i}$ definida en la ecuación~\ref{eq:cross_encoder_head}. Para convertirla en una decisión operativa se fija un umbral $\delta$ y se define $\hat{y}_i=\mathbb{I}[s_{\mathrm{raw},i}\geq\delta]$. Por tanto, el clasificador tiene tres objetos distintos: el logit $z_i$, la puntuación continua $s_{\mathrm{raw},i}$ y la decisión binaria $\hat{y}_i$. La selección de $\delta$ se realiza exclusivamente sobre validación, después del entrenamiento, como se formaliza en la Sección~\ref{sec:entrenamiento}.
+\subsection{Entrenamiento}
 
-\subsection{Ventaja sobre el Bi-Encoder}
-
-La principal ventaja de la arquitectura del Cross-Encoder sobre el Bi-Encoder recae en su capacidad para detectar inconsistencias finas entre los registros. Por ejemplo, dos pacientes con el mismo nombre y edad pero distinto diagnóstico pueden ser difíciles de separar para un Bi-Encoder si sus vectores caen cerca en el espacio de \textit{embeddings}. El Cross-Encoder, en cambio, puede atender simultáneamente al par (\texttt{diagnostico}, \texttt{diagnostico}) de ambos registros y detectar la discrepancia aunque el resto de los campos coincidan. Esta sensibilidad tiene un costo: el Cross-Encoder debe evaluar cada par de forma independiente, lo que hace inviable su aplicación directa sobre el producto cartesiano completo, de ahí la necesidad del filtro previo del Bi-Encoder.
-
-\subsection{Minería de negativos difíciles (\textit{Hard Negative Mining})}
-
-Gracias a la ventaja mencionada anteriormente, la etapa del Cross-Encoder debe concentrarse únicamente en los candidatos plausibles que genera la etapa de recuperación. Para lograr un buen desempeño en esta tarea, se implementa una estrategia de \textit{Hard Negative Mining} (HNM). En este contexto, minar negativos no significa obtener datos nuevos, sino seleccionar entre los pares de entidades distintas aquellos que el Bi-Encoder considera más similares y que, por ello, constituyen ejemplos difíciles para el clasificador.
-
-Antes de clasificar los pares por dificultad, se realiza el siguiente procedimiento de recuperación:
-
-\begin{enumerate}
-\item El Bi-Encoder codifica los registros vinculables del \textit{split} a \textit{embeddings} proyectados al espacio métrico aprendido durante la etapa previa.
-\item Cada registro se considera sucesivamente como un registro de consulta (\textit{query}); para cada consulta se recuperan sus $K$ vecinos más cercanos en dicho espacio, según su similitud coseno.
-\end{enumerate}
-
-De manera independiente de esta recuperación, los positivos conocidos se construyen dentro de cada \textit{split} agrupando los registros por \texttt{entity\_id}. Para cada entidad se incluyen todas las combinaciones no dirigidas de registros pertenecientes a fuentes distintas, una sola vez y con etiqueta positiva; el protocolo reportado no submuestrea estos pares.
-
-Con los vecinos recuperados se construye el conjunto de pares de la siguiente manera:
-
-\begin{enumerate}
-\item Para cada registro de ancla se recuperan sus $K$ vecinos más cercanos mediante el Bi-Encoder y se conservan únicamente los pares entre fuentes distintas.
-\item Todos los pares positivos conocidos se incluyen en el conjunto. Si un positivo aparece entre los vecinos Top-$K$ en al menos una de sus dos direcciones, se clasifica como \textit{positive}; si no aparece en ninguna, se identifica como \textit{hard positive}, pues representa una omisión de la etapa de recuperación.
-\item Se añaden como negativos difíciles los vecinos de distinta entidad que aparecen entre los $K$ más cercanos. Los negativos que no son recuperados se excluyen, pues no llegarían al Cross-Encoder durante la operación del sistema.
-\end{enumerate}
-
-El conjunto resultante conserva los positivos ya identificados previamente y robustece el dataset con negativos realmente difíciles, sin imponer un balance artificial entre las clases. Así, el Cross-Encoder aprende a discriminar los casos que la etapa de recuperación considera como más difíciles, evitando que el entrenamiento quede dominado por negativos triviales. La Figura~\ref{fig:hard_negative_mining} ilustra la estrategia de minería de negativos difíciles.
-
-\input{Figuras/hard_negative_mining}
-
-% ==============================================================================
-% 4.6 ESTRATEGIA DE ENTRENAMIENTO
-% ==============================================================================
-\section{Estrategia de entrenamiento}
-\label{sec:entrenamiento}
-
-El entrenamiento de un sistema de ligado de registros basado en aprendizaje profundo enfrenta un problema de desbalance extremo. En el producto cartesiano de dos bases del INER, la proporción entre pares negativos (distintas entidades) y positivos (misma entidad) es de aproximadamente 15,387:1. Un clasificador ingenuo que siempre predijera ``negativo'' alcanzaría una precisión del 99.99\% sin aprender nada, lo que invalida cualquier métrica de precisión global como indicador de calidad. Cada fase del sistema requiere, por tanto, su propia estrategia de optimización adaptada al tipo de datos que procesa y al objetivo que persigue.
-
-\paragraph{División experimental.}
-Para garantizar una evaluación honesta, los registros del INER se particionaron en 70\% entrenamiento, 15\% validación y 15\% prueba, con la restricción de que todos los registros de una misma entidad quedan en el mismo subconjunto (\textit{zero entity leakage}). Esto evita que el modelo aprenda a memorizar identificadores de pacientes en lugar de generalizar a partir del contenido semántico. Los pares de entrenamiento se construyen combinando registros de distintas fuentes que comparten la misma etiqueta de entidad (pares positivos) y muestreando pares de entidades distintas (pares negativos).
-
-\subsection{Protocolo de evaluación zero-shot}
-Como referencia previa al ajuste fino, la evaluación siguió el protocolo siguiente:
-\begin{itemize}
-    \item \textbf{Modelos:} BETO, RoBERTa-biomedical y \texttt{paraphrase-multilingual}, sin actualizar sus pesos ni aplicar MNRL.
-    \item \textbf{Datos de evaluación:} el subconjunto de prueba de \texttt{notok\_skipnull}, representado como \texttt{columna: valor}, sin tokens especiales y omitiendo las columnas con valores nulos.
-    \item \textbf{Recuperación:} para cada modelo se codificaron, con longitud máxima de 512 tokens, los registros de entidades presentes en al menos dos fuentes y se normalizaron los \textit{embeddings} resultantes. La similitud coseno se evaluó en las seis direcciones posibles entre las tres fuentes, usando una fuente como consultas y otra como conjunto de candidatos.
-    \item \textbf{Métricas:} Recall@K (ecuación~\ref{eq:recall_at_k}), Precision@K (ecuación~\ref{eq:precision_at_k}), MRR (ecuación~\ref{eq:mrr}) y $\Delta_{\mathrm{sep}}$ (ecuación~\ref{eq:delta_sep}) para $K \in \{1, 5, 10, 20, 50\}$.
-\end{itemize}
-
-\paragraph{Entrenamiento del Bi-Encoder (Etapa 1).}
-El Bi-Encoder se entrenó con MNRL (ecuación~\ref{eq:mnrl}) en lotes de $N=64$ pares positivos, de modo que cada registro de consulta se compara con 63 negativos en cada paso. Como el Bi-Encoder codifica cada registro por separado, las similitudes entre todos los pares del lote se obtienen a partir de una sola codificación de sus $2N$ registros. La temperatura, cuyo efecto sobre la distribución de similitudes se describe en la Sección~\ref{sec:mnrl}, se fijó en $\tau=0.07$ tras una exploración preliminar, sin una búsqueda exhaustiva de hiperparámetros. Puesto que el tamaño del lote determina el número de negativos por consulta, su valor quedó limitado principalmente por la memoria disponible en la GPU.
-
-Como parte del diseño experimental, se evaluaron cuatro configuraciones resultantes de combinar el uso de tokens estructurales y el tratamiento de valores nulos. Estas variantes se evaluaron con métricas de recuperación del Bi-Encoder (\textit{recall} y $\Delta_{\mathrm{sep}}$).
-
-\paragraph{Entrenamiento del Cross-Encoder (Etapa 2).}
-Los detalles arquitectónicos y la estrategia de \textit{Hard Negative Mining} se describen en la Sección~\ref{sec:cross_encoder}. La configuración de entrenamiento se resume en la Tabla~\ref{tab:cross_encoder_training}.
+La Tabla~\ref{tab:cross_encoder_training} resume la configuración de entrenamiento del Cross-Encoder.
 
 \begin{table}[H]
 \centering
@@ -487,17 +534,19 @@ Optimizador & AdamW \\
 Learning rate & $2 \times 10^{-5}$ \\
 Épocas & 3 (con \textit{early stopping}, paciencia 2) \\
 Batch size & 16 \\
-Máx. longitud & 512 tokens \\
 Pérdida & \texttt{BCEWithLogitsLoss(pos\_weight=8)} \\
-Umbral de decisión & 0.12, seleccionado en validación maximizando F1 sobre una malla de 51 valores \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-En síntesis, el Cross-Encoder se entrena sobre todos los pares positivos conocidos y los negativos difíciles recuperados por el Bi-Encoder, con la pérdida BCE ponderada de la ecuación~\ref{eq:weighted_bce} ($w_{+}=8$).
+En síntesis, el Cross-Encoder se entrena sobre todos los pares positivos conocidos y los negativos difíciles seleccionados en la Sección~\ref{sec:hnm}, con la pérdida BCE ponderada de la ecuación~\ref{eq:weighted_bce} ($w_{+}=8$).
 
-\paragraph{Selección y fijación del umbral.}
-Una vez terminado el entrenamiento, se evalúa el checkpoint seleccionado sobre todo el conjunto de validación y se busca el umbral de decisión sobre las puntuaciones $s_{\mathrm{raw},i}$ en la malla discreta
+\subsection{Regla de decisión y selección del umbral}
+\label{sec:umbral}
+
+Una vez ajustados los parámetros mediante la ecuación~\ref{eq:weighted_bce}, la inferencia produce la puntuación cruda $s_{\mathrm{raw},i}$ definida en la ecuación~\ref{eq:cross_encoder_head}. Para convertirla en una decisión operativa se fija un umbral $\delta$ y se define $\hat{y}_i=\mathbb{I}[s_{\mathrm{raw},i}\geq\delta]$. Por tanto, el clasificador tiene tres objetos distintos: el logit $z_i$, la puntuación continua $s_{\mathrm{raw},i}$ y la decisión binaria $\hat{y}_i$. La selección de $\delta$ se realiza exclusivamente sobre validación, después del entrenamiento, como se describe a continuación.
+
+Terminado el entrenamiento, se evalúa el checkpoint seleccionado sobre todo el conjunto de validación y se busca el umbral de decisión sobre las puntuaciones $s_{\mathrm{raw},i}$ en la malla discreta
 \begin{equation}
     \mathcal{T}=\left\{0, \frac{1}{50}, \frac{2}{50}, \ldots, 1\right\}.
     \label{eq:threshold_grid}
@@ -511,31 +560,19 @@ Para el Cross-Encoder entrenado, la búsqueda sobre los 51 valores produjo $\del
 
 La calibración post-hoc de probabilidades se describe por separado en la Sección~\ref{sec:calibracion_incertidumbre}. Ajustar una temperatura modifica la escala de probabilidades para el análisis de confiabilidad, pero no altera el orden de los pares ni el umbral $\delta^*$ seleccionado en validación.
 
+\subsection{Métricas de clasificación}
+
+Con el umbral $\delta^*$ fijado en validación, en el conjunto de prueba se reportan F1, precisión, recall, exactitud, PR-AUC, ROC-AUC, matriz de confusión y estadísticas de las puntuaciones por clase. Esta separación permite distinguir la elección de la regla de decisión de su evaluación fuera de muestra.
+
 
 % ==============================================================================
-% 4.7 EVALUACIÓN
+% 4.7 CALIBRACIÓN E INCERTIDUMBRE
 % ==============================================================================
-\section{Evaluación de los modelos}
-
-La evaluación del sistema se divide en dos niveles, uno por cada etapa del sistema.
-
-\paragraph{Métricas del Bi-Encoder.}
-La etapa de recuperación se evalúa con métricas de ranking que miden si los pares positivos aparecen entre los primeros $K$ vecinos recuperados. Las métricas principales son:
-
-\begin{itemize}
-    \item \textbf{Recall@K (ecuación~\ref{eq:recall_at_k}):} proporción de pares positivos para los cuales el registro correspondiente aparece entre los $K$ vecinos más cercanos del otro.
-    \item \textbf{MRR (\textit{Mean Reciprocal Rank}, ecuación~\ref{eq:mrr}):} promedio del recíproco del rango al que aparece el primer positivo en cada lista de $K$ vecinos.
-    \item \textbf{$\Delta_{\mathrm{sep}}$ (ecuación~\ref{eq:delta_sep}):} diferencia entre las medias de similitud de pares positivos y negativos, normalizada por su desviación estándar combinada. Esta métrica es útil cuando Recall@K y MRR se saturan porque el conjunto de prueba contiene pocos pares difíciles; $\Delta_{\mathrm{sep}}$ captura la calidad del espacio de \textit{embeddings} independientemente de la lista de ranking.
-\end{itemize}
-
-\paragraph{Métricas del Cross-Encoder.}
-La etapa de clasificación se evalúa con métricas de decisión binaria sobre los pares candidatos que el Bi-Encoder retuvo. La selección de $\delta^*$ se realiza únicamente sobre validación según la ecuación~\ref{eq:threshold_selection}; en prueba se reportan F1, precisión, recall, exactitud, PR-AUC, ROC-AUC, matriz de confusión y estadísticas de las puntuaciones por clase. Esta separación permite distinguir la elección de la regla de decisión de su evaluación fuera de muestra.
-
-\subsection{Calibración e incertidumbre}\label{sec:calibracion_incertidumbre}
+\section{Calibración e incertidumbre}\label{sec:calibracion_incertidumbre}
 
 Después de establecer cómo se obtiene una decisión binaria, surge una pregunta distinta: ¿qué tan interpretable y confiable es la puntuación que la fundamenta? No existe una única cantidad que agote la incertidumbre de un clasificador. Por ello, el análisis se organiza en tres capas complementarias: \textit{(i)} confiabilidad probabilística mediante calibración y ECE, \textit{(ii)} ambigüedad de la puntuación mediante entropía y \textit{(iii)} proximidad a la frontera operativa mediante margen. Este análisis se acota a la etapa de clasificación de pares y, por tanto, a los pares candidatos recuperados previamente por el Bi-Encoder; no permite detectar coincidencias verdaderas que no hayan sido recuperadas en la primera etapa.
 
-\paragraph{Confiabilidad probabilística: \textit{temperature scaling} y ECE.}
+\subsection{Confiabilidad probabilística: \textit{temperature scaling} y ECE}
 La puntuación sigmoide $s_{\mathrm{raw},i}=\sigma(z_i)$ puede ordenar correctamente los pares y aun así no representar frecuencias empíricas confiables. Por ejemplo, entre los pares con puntuación cercana a 0.9, una salida calibrada requeriría que aproximadamente 90\% fueran positivos. Como calibración post-hoc, se ajustó una única temperatura positiva $T$ sobre el conjunto de validación, sin reentrenar el modelo, siguiendo el esquema de \textit{temperature scaling} propuesto por \textcite{guo2017}:
 \begin{equation}
     p_i^{(T)} = \sigma\left(\frac{z_i}{T}\right),
@@ -552,7 +589,7 @@ La calidad de la calibración se examinó mediante el error de calibración espe
 \end{equation}
 donde $\operatorname{acc}(I_b)$ es el promedio de $a_i$ y $\operatorname{conf}(I_b)$ el promedio de $c_i(q)$ en el intervalo $I_b$. La curva de confiabilidad representa, para cada intervalo, estos dos promedios; un modelo calibrado se aproxima a la diagonal de igualdad.
 
-\paragraph{Ambigüedad de la puntuación: entropía.}
+\subsection{Ambigüedad de la puntuación: entropía}
 La segunda capa mide cuán cerca se encuentra una puntuación de la máxima ambigüedad, en lugar de evaluar si está bien calibrada. Se usa la entropía binaria de Bernoulli,
 \begin{equation}
     H(u)=-u\log_2(u)-(1-u)\log_2(1-u),
@@ -560,13 +597,15 @@ La segunda capa mide cuán cerca se encuentra una puntuación de la máxima ambi
 \end{equation}
 que alcanza un bit en $u=0.5$ y disminuye al aproximarse a decisiones extremas. El procedimiento calcula esta cantidad tanto sobre la puntuación cruda, $H(s_{\mathrm{raw},i})$, como sobre la probabilidad calibrada, $H(p_i^{(T)})$. La primera describe la ambigüedad inherente a la evidencia del modelo; la segunda permite examinar el efecto de la calibración sobre dicha ambigüedad.
 
-\paragraph{Proximidad a la decisión: margen al umbral.}
+\subsection{Proximidad a la decisión: margen al umbral}
 La tercera capa responde una pregunta operativa: aun si un par no es globalmente ambiguo, ¿qué tan cerca estuvo de cambiar de decisión bajo la regla fijada? Se calcula el margen respecto al umbral $\delta^*$ usando la puntuación sin calibrar,
 \begin{equation}
     \gamma_i=\left|s_{\mathrm{raw},i}-\delta^*\right|.
     \label{eq:decision_margin}
 \end{equation}
 Un margen pequeño identifica pares cercanos a la frontera operativa y, por ello, candidatos a revisión.
+
+\subsection{Procedimiento e interpretación}
 
 El procedimiento se ejecutó después de fijar el umbral: ajustó $T^*$ en validación (ecuación~\ref{eq:temperature_scaling}), comparó el ECE (ecuación~\ref{eq:ece}) y las curvas de confiabilidad antes y después de la transformación, y exportó para cada par de prueba su puntuación original, probabilidad calibrada, entropía cruda y calibrada (ecuación~\ref{eq:binary_entropy}), así como su margen de decisión (ecuación~\ref{eq:decision_margin}). La separación perfecta observada en validación hizo que el ajuste de temperatura fuera degenerado y que $H(p_i^{(T)})$ aportara poca discriminación. Por ello, la interpretación de ambigüedad se basa en $H(s_{\mathrm{raw},i})$, mientras que $H(p_i^{(T)})$ se conserva como diagnóstico del efecto de la calibración. Estas señales ordenan casos para revisión, pero no convierten una predicción en evidencia definitiva de que una etiqueta sea correcta o incorrecta.
 
