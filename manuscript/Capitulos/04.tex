@@ -663,30 +663,30 @@ Este análisis se acota a la etapa de clasificación de pares y, por tanto, a lo
 
 \subsection{Confiabilidad probabilística: calibración y ECE}
 \label{sec:calibracion_ece}
-La puntuación sigmoide $s_{\mathrm{raw},i}=\sigma(z_i)$ puede ordenar correctamente los pares y aun así no representar frecuencias empíricas confiables. Por ejemplo, entre los pares con puntuación cercana a 0.9, una salida calibrada requeriría que aproximadamente 90\% fueran positivos. Para calibrarla después del entrenamiento, sin reentrenar el modelo, se ajustó una única temperatura positiva $T$ sobre el conjunto de validación, siguiendo el esquema de \textit{temperature scaling} propuesto por \textcite{guo2017}:
+La puntuación sigmoide $s_{\mathrm{raw},i}=\sigma(z_i)$ puede ordenar correctamente los pares y aun así no representar frecuencias empíricas confiables. Un clasificador está calibrado cuando, entre los pares a los que asigna una probabilidad $p$, la proporción de positivos es aproximadamente $p$. Por ejemplo, entre los pares con puntuación cercana a 0.9, una salida calibrada requeriría que aproximadamente 90\% fueran positivos. Para calibrarla después del entrenamiento, sin reentrenar el modelo, se ajustó una única temperatura positiva $T$ sobre el conjunto de validación, siguiendo el esquema de \textit{temperature scaling} propuesto por \textcite{guo2017}:
 \begin{equation}
     p_i^{(T)} = \sigma\left(\frac{z_i}{T}\right),
     \qquad
     T^* = \underset{T>0}{\operatorname{arg\,min}}\left\{-\frac{1}{n}\sum_{i=1}^{n}\left[y_i\log p_i^{(T)}+(1-y_i)\log\left(1-p_i^{(T)}\right)\right]\right\},
     \label{eq:temperature_scaling}
 \end{equation}
-donde $n$ es el número de pares del conjunto de validación y $T^*$ es la temperatura que minimiza su entropía cruzada binaria. La transformación de la ecuación~\ref{eq:temperature_scaling} conserva el orden de los pares y no modifica el umbral de decisión seleccionado en validación; su función es examinar si la escala de puntuaciones puede interpretarse como probabilidad.
+donde $n$ es el número de pares del conjunto de validación y $T^*$ es la temperatura que minimiza su entropía cruzada binaria. La temperatura divide el logit antes de la sigmoide: con $T>1$ las probabilidades se acercan a 0.5 y el modelo expresa menos confianza; con $T<1$ se alejan hacia 0 o 1 y expresa más. Como la división por una constante positiva es una función creciente, el orden de los pares se conserva: a cualquier umbral sobre la puntuación original le corresponde un umbral equivalente sobre la escala calibrada que produce las mismas decisiones. La transformación tampoco modifica el umbral de decisión seleccionado en validación; su función es examinar si la escala de puntuaciones puede interpretarse como probabilidad.
 
-La calidad de la calibración se examinó mediante el error de calibración esperado (\textit{Expected Calibration Error}, ECE) y curvas de confiabilidad, tanto antes como después de aplicar la temperatura. Para una escala de puntuaciones $q_i$, que puede ser $s_{\mathrm{raw},i}$ o $p_i^{(T)}$, se define $c_i(q)=\max\{q_i,1-q_i\}$ y $a_i$ igual a uno si la clase con mayor probabilidad, es decir, $\mathbb{I}[q_i\geq 0.5]$, coincide con la etiqueta. Este criterio, propio de la definición del ECE~\cite{guo2017}, es independiente del umbral operativo $\delta^*$. Se divide el rango de $c_i(q)$ en $B=10$ intervalos de igual ancho $I_b$ y se calcula
+La calidad de la calibración se examinó mediante el error de calibración esperado (\textit{Expected Calibration Error}, ECE) y curvas de confiabilidad, tanto antes como después de aplicar la temperatura. Para una escala de puntuaciones $q_i$, que puede ser $s_{\mathrm{raw},i}$ o $p_i^{(T)}$, se define la confianza de la predicción, $c_i(q)=\max\{q_i,1-q_i\}$, es decir, la probabilidad asignada a la clase predicha, y $a_i$ igual a uno si la clase con mayor probabilidad, es decir, $\mathbb{I}[q_i\geq 0.5]$, coincide con la etiqueta. Este criterio, propio de la definición del ECE~\cite{guo2017}, es independiente del umbral operativo $\delta^*$. Se divide el rango de $c_i(q)$ en $B=10$ intervalos de igual ancho $I_b$ y se calcula
 \begin{equation}
     \operatorname{ECE} = \sum_{b=1}^{B}\frac{|I_b|}{n}\left|\operatorname{acc}(I_b)-\operatorname{conf}(I_b)\right|,
     \label{eq:ece}
 \end{equation}
-donde $\operatorname{acc}(I_b)$ es el promedio de $a_i$ y $\operatorname{conf}(I_b)$ el promedio de $c_i(q)$ en el intervalo $I_b$. La curva de confiabilidad representa, para cada intervalo, estos dos promedios; un modelo calibrado se aproxima a la diagonal de igualdad.
+donde $\operatorname{acc}(I_b)$ es el promedio de $a_i$ y $\operatorname{conf}(I_b)$ el promedio de $c_i(q)$ en el intervalo $I_b$. La curva de confiabilidad grafica, para cada intervalo, la confianza promedio en el eje horizontal y la proporción de aciertos en el vertical; en un modelo calibrado ambos valores coinciden y los puntos se ubican sobre la diagonal.
 
 \subsection{Ambigüedad de la puntuación: entropía}
 \label{sec:entropia}
-La segunda capa mide cuán cerca se encuentra una puntuación de la máxima ambigüedad, en lugar de evaluar si está bien calibrada. Se usa la entropía binaria,
+La segunda capa mide cuán cerca se encuentra una puntuación de la máxima ambigüedad, en lugar de evaluar si está bien calibrada. Se usa la entropía binaria, que mide la incertidumbre de un resultado con dos valores posibles cuando uno de ellos tiene probabilidad $u$,
 \begin{equation}
     H(u)=-u\log_2(u)-(1-u)\log_2(1-u),
     \label{eq:binary_entropy}
 \end{equation}
-que alcanza un bit en $u=0.5$ y disminuye al aproximarse a decisiones extremas. El procedimiento calcula esta cantidad tanto sobre la puntuación cruda, $H(s_{\mathrm{raw},i})$, como sobre la probabilidad calibrada, $H(p_i^{(T)})$. La primera describe la ambigüedad inherente a la evidencia del modelo; la segunda permite examinar el efecto de la calibración sobre dicha ambigüedad.
+que, al emplear logaritmo base 2, se expresa en bits: alcanza un bit en $u=0.5$ y disminuye al aproximarse a decisiones extremas. El procedimiento calcula esta cantidad tanto sobre la puntuación cruda, $H(s_{\mathrm{raw},i})$, como sobre la probabilidad calibrada, $H(p_i^{(T)})$. La primera describe la ambigüedad inherente a la evidencia del modelo; la segunda permite examinar el efecto de la calibración sobre dicha ambigüedad.
 
 \subsection{Proximidad a la decisión: margen al umbral}
 \label{sec:margen}
@@ -701,4 +701,4 @@ Un margen pequeño identifica pares cercanos a la frontera de decisión y, por e
 
 Una vez fijado el umbral, se ajustó $T^*$ en validación (ecuación~\ref{eq:temperature_scaling}), se compararon el ECE (ecuación~\ref{eq:ece}) y las curvas de confiabilidad antes y después de la transformación, y se calcularon, para cada par de prueba, su puntuación original, probabilidad calibrada, entropía cruda y calibrada (ecuación~\ref{eq:binary_entropy}), así como su margen de decisión (ecuación~\ref{eq:decision_margin}). Cuál de las dos entropías resulta informativa depende del resultado de la calibración; esta elección se discute en la Sección~\ref{sec:resultados_calibracion}. Estas señales ordenan casos para revisión, pero no convierten una predicción en evidencia definitiva de que una etiqueta sea correcta o incorrecta.
 
-Finalmente, la incertidumbre se interpreta respecto a un \textit{silver standard}: una discrepancia entre el modelo y la etiqueta puede señalar un caso que requiere revisión humana, pero no demuestra por sí misma que la etiqueta sea errónea. Una auditoría exhaustiva de los pares de entrenamiento mediante predicciones fuera de muestra, o la búsqueda de coincidencias no recuperadas por el Bi-Encoder, requeriría experimentos adicionales y se deja como trabajo futuro.
+Finalmente, la incertidumbre se interpreta respecto a un \textit{silver standard} (Capítulo~\ref{cap:datos}): una discrepancia entre el modelo y la etiqueta puede señalar un caso que requiere revisión humana, pero no demuestra por sí misma que la etiqueta sea errónea. Una auditoría exhaustiva de los pares de entrenamiento mediante predicciones de modelos que no hayan visto esos pares durante su entrenamiento, por ejemplo con validación cruzada, o la búsqueda de coincidencias no recuperadas por el Bi-Encoder, requeriría experimentos adicionales y se deja como trabajo futuro.
