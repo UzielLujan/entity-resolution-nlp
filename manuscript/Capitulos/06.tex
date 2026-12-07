@@ -2,22 +2,72 @@
 \chapter{Conclusiones}
 \label{ch:conclusiones}
 
-% ==============================================================================
-% 6.1 CONTRIBUCIONES
-% ==============================================================================
-\section{Resumen de contribuciones}
-
-Esta tesis desarrolló y evaluó un sistema de ligado de registros basado en redes neuronales profundas para integrar registros clínicos heterogéneos del INER. El sistema sigue una arquitectura en dos etapas, recuperación de candidatos y clasificación de pares de registros: un Bi-Encoder construye un espacio métrico para recuperar candidatos entre fuentes y un Cross-Encoder analiza conjuntamente los pares recuperados para decidir el vínculo. Esta descomposición evita aplicar el Cross-Encoder sobre el producto cartesiano completo y concentra el procesamiento más costoso en los pares candidatos.
-
-El experimento de serialización seleccionó \texttt{tok\_skipnull}, que combina tokens de bloques semánticos con la omisión de valores nulos, por obtener la menor pérdida de validación. La separación promedio entre positivos y negativos confirmó la elección ($\Delta_{\mathrm{sep}}=11.2609$), en un escenario en que Recall@5 y MRR se saturan y no distinguen entre variantes. El efecto más consistente fue la omisión de valores nulos, que mejoró ambas métricas y permitió sostener la mejora de validación durante más épocas; el efecto de los tokens estructurales dependió del tratamiento de nulos. El mejor Bi-Encoder obtuvo Recall@1 promedio de 0.9837, Recall@5 de 1.0000 y MRR de 0.9998 sobre las direcciones entre fuentes del conjunto de prueba.
-
-La etapa de recuperación conservó todos los positivos conocidos entre sus primeros 20 candidatos y permitió construir un conjunto de negativos difíciles para el Cross-Encoder. Sobre los 16,350 pares de prueba de ese conjunto, el clasificador obtuvo F1 de 0.9997, precisión de 1.0000 y recall de 0.9995 con el umbral fijado en validación. La inspección del único falso negativo reveló una inconsistencia en el \textit{silver standard}: la etiqueta había unido a dos personas distintas, y las métricas anteriores se reportan con esa etiqueta original. El caso ilustra una contribución práctica adicional: las discrepancias entre el modelo y las etiquetas pueden priorizar casos para auditoría humana, sin que ello convierta al modelo en árbitro definitivo de la identidad.
-
-Finalmente, la visualización UMAP aportó una lectura cualitativa del espacio métrico aprendido. En particular, los registros de una misma entidad procedentes de Económico, Comorbilidad y Trabajo Social ocupan vecindades comunes aun con variaciones en el orden del nombre y en la completitud de atributos. Esta evidencia es coherente con las métricas de recuperación, pero se interpreta solo como diagnóstico visual: la calidad del sistema se sustenta en la evaluación cuantitativa y en las limitaciones del conjunto de referencia.
-
+Este capítulo contrasta los resultados del Capítulo~\ref{ch:resultados} con los objetivos planteados en el Capítulo~\ref{ch:introduccion}, resume las contribuciones del trabajo, señala sus limitaciones y propone líneas de trabajo futuro.
 
 % ==============================================================================
-% 6.2 LIMITACIONES
+% 6.1 CUMPLIMIENTO DE LOS OBJETIVOS
+% ==============================================================================
+\section{Cumplimiento de los objetivos}
+\label{sec:cumplimiento_objetivos}
+
+El objetivo general de esta tesis fue diseñar e implementar un sistema de ligado de registros en dos etapas que compare los registros a partir de representaciones semánticas aprendidas, evaluarlo con los registros clínicos del INER y cuantificar la confianza del ligado. La Tabla~\ref{tab:objetivos_resultados} relaciona cada objetivo específico con las secciones donde se aborda y con su resultado principal; los párrafos siguientes discuten esos resultados agrupados por afinidad.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Objetivos específicos, secciones donde se abordan y resultado principal.}
+    \label{tab:objetivos_resultados}
+    \begin{tabular}{>{\raggedright\arraybackslash}p{3.9cm}
+                    >{\raggedright\arraybackslash}p{2.5cm}
+                    >{\raggedright\arraybackslash}p{7.4cm}}
+        \toprule
+        \textbf{Objetivo específico} & \textbf{Secciones} & \textbf{Resultado principal} \\
+        \midrule
+        1. Definir bloques semánticos & \ref{sec:bloques_semanticos} & Cinco bloques semánticos agrupan los atributos de las tres bases del INER según el tipo de información que representan. \\
+        \midrule
+        2. Serializar los registros con tokens especiales & \ref{sec:early_fusion}, \ref{sec:resultados_serializacion} & Se compararon cuatro variantes y se seleccionó \texttt{tok\_skipnull}. Omitir los valores nulos fue el efecto más consistente; el de los tokens dependió del tratamiento de nulos. \\
+        \midrule
+        3. Recuperar candidatos con un Bi-Encoder & \ref{sec:bi_encoder}, \ref{sec:resultados_bi_encoder} & En prueba, Recall@5 de 1.0000 y MRR de 0.9998. Sin ajuste fino, Recall@1 es menor que 0.01 en los tres modelos de referencia. \\
+        \midrule
+        4. Clasificar pares con un Cross-Encoder & \ref{sec:cross_encoder}, \ref{sec:resultados_cross_encoder} & En prueba, F1 de 0.9997, sin falsos positivos y con un único falso negativo debido a un error de la etiqueta. \\
+        \midrule
+        5. Analizar el aumento de datos & \ref{sec:be_dataset}, \ref{sec:resultados_aumento} & El aumento empeoró la pérdida de validación sobre pares reales y se descartó. La desproporción entre clases se atendió con la selección de negativos difíciles y la BCE ponderada. \\
+        \midrule
+        6. Evaluar las etapas y el sistema & \ref{sec:metricas_recuperacion}, \ref{sec:metricas_clasificacion}, \ref{sec:calibracion_incertidumbre}; Capítulo~\ref{ch:resultados} & Cada etapa se evaluó con sus métricas propias, junto con la cuantificación de la incertidumbre en la vinculación de registros. La recuperación no perdió positivos conocidos antes de la clasificación, y las métricas de ambas etapas quedaron cerca de su máximo. \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Los dos primeros objetivos atienden la heterogeneidad estructural de las bases del INER. Los cinco bloques semánticos permitieron describir con un mismo vocabulario registros cuyos campos difieren en nombre, tipo y codificación, y la serialización convirtió cada registro en una secuencia de texto que un modelo de lenguaje puede procesar. De las cuatro variantes de serialización, se seleccionó \texttt{tok\_skipnull} por su menor pérdida de validación, y la separación entre positivos y negativos ($\Delta_{\mathrm{sep}}=11.2609$) confirmó la elección. El hallazgo más consistente fue que omitir los valores nulos mejora el espacio métrico, mientras que el efecto de los tokens estructurales dependió del tratamiento de nulos. Las diferencias entre variantes fueron, sin embargo, pequeñas, por lo que la selección constituye un resultado empírico de este conjunto de datos.
+
+El Bi-Encoder cumplió la función que la arquitectura le asigna: recuperar, para cada registro, un conjunto reducido de candidatos sin perder las coincidencias. En el conjunto de prueba alcanzó un Recall@1 promedio de 0.9837, Recall@5 de 1.0000 y MRR de 0.9998, y todos los positivos conocidos quedaron entre los primeros 20 candidatos. Este desempeño se debe al ajuste fino con MNRL: sin él, BETO y los otros dos modelos preentrenados obtuvieron Recall@1 menor que 0.01, lo que indica que las representaciones generales del lenguaje no organizan por sí solas los registros por entidad. Sobre los pares candidatos, el Cross-Encoder obtuvo F1 de 0.9997 sin falsos positivos, el tipo de error más grave en el contexto clínico. El único falso negativo correspondió a una etiqueta que unía a dos personas distintas, y las métricas se reportan con esa etiqueta original. Que el modelo contradijera la etiqueta y permitiera detectar el error indica que el sistema puede apoyar la auditoría del \textit{silver standard}, sin sustituir la revisión humana.
+
+El quinto objetivo produjo un resultado negativo. Los operadores de aumento de datos redujeron la pérdida de entrenamiento, pero aumentaron la pérdida de validación sobre pares reales, de 1.107 sin aumento a 1.531 con la configuración más intensa: el modelo aprendía a emparejar versiones sintéticas de un mismo registro, una tarea más sencilla que vincular registros de fuentes distintas. Las variaciones que introducían los operadores eran genéricas, mientras que las diferencias reales entre las bases del INER son estructurales, por lo que el aumento se descartó. La desproporción entre pares positivos y negativos, que el objetivo también contemplaba, se atendió por otra vía: la selección de negativos difíciles concentró el entrenamiento del Cross-Encoder en pares que el Bi-Encoder considera similares, y la BCE ponderada compensó la proporción de 8.12 negativos por cada positivo.
+
+La evaluación se realizó por etapas, con métricas propias de cada una: Recall@K, Precision@K, MRR y $\Delta_{\mathrm{sep}}$ para la recuperación, y F1, precisión, recall y la matriz de confusión para la clasificación. El comportamiento integral del sistema se caracterizó a partir de la relación entre ambas etapas, sin una métrica única de extremo a extremo: como la recuperación no perdió ningún positivo conocido, el desempeño de la clasificación no está limitado por coincidencias descartadas en la primera etapa. Para cuantificar la confianza del ligado, se calibraron las puntuaciones del Cross-Encoder y se calcularon la entropía y el margen al umbral de cada par. Como los pares de validación eran perfectamente separables, la calibración no aportó información adicional, y el análisis de incertidumbre mostró que ningún par de prueba quedó cerca del umbral de decisión. Este resultado admite una doble lectura: confirma la separación lograda, pero también muestra que las métricas de ambas etapas están cerca de su máximo, de modo que el conjunto de prueba ya no permite distinguir entre configuraciones ni medir mejoras futuras.
+
+% ==============================================================================
+% 6.2 CONTRIBUCIONES
+% ==============================================================================
+\section{Contribuciones}
+\label{sec:contribuciones}
+
+La contribución principal de esta tesis es un sistema de ligado de registros en dos etapas, implementado y evaluado sobre registros clínicos reales del INER, junto con una metodología reproducible que abarca desde la definición de bloques semánticos y la serialización de los registros hasta la cuantificación de la incertidumbre en el ligado. El sistema compara los registros a partir de representaciones aprendidas, por lo que no depende de que las fuentes compartan un esquema ni de reglas de comparación diseñadas campo por campo. Además, el caso del falso negativo mostró una aplicación que no se había planteado como objetivo: las discrepancias entre el modelo y las etiquetas permiten priorizar casos para revisión humana y detectar errores en el \textit{silver standard}.
+
+Respecto a los trabajos en los que se basa, la tesis conserva dos elementos: el esquema que recupera candidatos mediante representaciones precalculadas y los evalúa después con un modelo más preciso, empleado por Henderson et al.~\cite{henderson2017} y por Nogueira y Cho~\cite{nogueira2019} en tareas de recuperación de información, y la formulación de Ditto~\cite{li2020}, que clasifica pares de registros serializados a partir de la representación de \texttt{[CLS]}. Sobre esa base, introduce las siguientes extensiones:
+\begin{itemize}
+    \item \textbf{El sistema completo como objeto de estudio:} Li et al.~\cite{li2020} combinaron Sentence-BERT y Ditto en un caso de estudio dentro de su propuesta. En esta tesis, el sistema en dos etapas es el tema central: ambas etapas se entrenan y evalúan por separado, y la salida de la recuperación genera el conjunto de entrenamiento del clasificador mediante la selección de negativos difíciles.
+    \item \textbf{Evaluación de la recuperación:} los trabajos de aprendizaje profundo para el ligado de registros se han concentrado en la etapa de emparejamiento~\cite{mudgal2018,li2020}. Aquí, la recuperación de candidatos se evalúa con métricas propias, tanto de ordenamiento (Recall@K, Precision@K y MRR) como de separación del espacio métrico ($\Delta_{\mathrm{sep}}$).
+    \item \textbf{Dominio de aplicación:} registros clínicos en español, provenientes de tres fuentes con esquemas distintos y evaluados en las seis direcciones de búsqueda entre ellas, frente a las dos bases de datos de empleadores del caso de estudio de Li et al.
+    \item \textbf{Serialización por bloques semánticos:} la serialización de Ditto, basada en los tokens \texttt{[COL]} y \texttt{[VAL]}, se extendió con tokens de bloque que agrupan atributos de esquemas heterogéneos. Los resultados matizan esta extensión: omitir los valores nulos tuvo un efecto más consistente que agregar los tokens.
+    \item \textbf{Incertidumbre del ligado:} a la clasificación se añadió la cuantificación de la incertidumbre de cada decisión del Cross-Encoder, mediante la entropía de la puntuación y su margen respecto del umbral, para identificar los pares de registros que conviene enviar a revisión humana. La calibración de las puntuaciones es un paso previo, que permite interpretarlas como probabilidades.
+\end{itemize}
+
+Dos resultados matizan lo que sugería la literatura. Por un lado, Snippext y Ditto proponen operadores de aumento de datos para favorecer la robustez de los modelos~\cite{miao2020,li2020}; en los datos del INER, operadores de ese tipo empeoraron la generalización a pares reales, porque la variación entre las fuentes es estructural y no se reproduce con transformaciones genéricas del texto. Por otro, el \textit{temperature scaling}, propuesto para corregir la descalibración de las redes neuronales modernas~\cite{guo2017}, degeneró cuando los pares de validación fueron perfectamente separables: la temperatura ajustada llevó las probabilidades a valores extremos y no aportó información adicional, lo que constituye una advertencia práctica para aplicarlo en problemas de ligado con métricas cercanas a su máximo. Finalmente, el desempeño obtenido es consistente con la observación de Mudgal et al.~\cite{mudgal2018}, según la cual el aprendizaje profundo ofrece sus principales beneficios con registros textuales o ruidosos, como los del INER. Esta consistencia no equivale a afirmar que el sistema supere a los métodos convencionales; esa comparación se plantea como trabajo futuro.
+
+
+% ==============================================================================
+% 6.3 LIMITACIONES
 % ==============================================================================
 \section{Limitaciones}
 
@@ -26,35 +76,38 @@ Los resultados deben interpretarse dentro de los límites del conjunto de datos,
     \item \textbf{Conjunto de referencia imperfecto:} las etiquetas constituyen un \textit{silver standard}, construido a partir del expediente, reglas determinísticas y revisión manual. Puede contener errores residuales y puede omitir coincidencias reales cuando el expediente difiere entre fuentes.
     \item \textbf{Evaluación condicionada a los candidatos recuperados:} el Cross-Encoder solo evalúa los pares que el Bi-Encoder recupera entre sus candidatos. Dada la naturaleza imperfecta del conjunto de referencia y la ambigüedad de los datos, no puede descartarse que existan coincidencias reales fuera de ese conjunto de candidatos.
     \item \textbf{Entrada limitada del Cross-Encoder:} cada par se procesa en un orden fijo y comparte una ventana máxima de 512 tokens. Con la variante \texttt{tok\_skipnull}, cerca del 40\,\% de los pares candidatos excede ese límite y se trunca (Tabla~\ref{tab:cross_encoder_lengths}), por lo que no toda la información de ambos registros llega al clasificador.
-    \item \textbf{Incertidumbre acotada:} la calibración y el análisis de incertidumbre se aplicaron a la decisión del Cross-Encoder, no a la etapa de recuperación. La métrica $\Delta_{\mathrm{sep}}$ describe la separación sobre los pares observados del subconjunto, pero no cuantifica coincidencias reales que no hayan sido incluidas en el conjunto de referencia.
-    \item \textbf{Robustez y generalización:} los operadores de aumento de datos implementados empeoraron la pérdida de validación sobre pares reales (Sección~\ref{sec:resultados_aumento}). La variación sintética que introducían no reflejaba las diferencias estructurales entre las fuentes, de modo que el modelo aprendía patrones propios de los pares sintéticos que no se transferían a los reales. Los resultados se limitan a las tres bases clínicas del INER; aplicarlos en otra institución requeriría revisar la representación de campos, reentrenar y validar de nuevo el sistema.
+    \item \textbf{Incertidumbre acotada:} la cuantificación de la incertidumbre se aplicó a la decisión del Cross-Encoder, no a la etapa de recuperación. La métrica $\Delta_{\mathrm{sep}}$ describe la separación sobre los pares observados del subconjunto, pero no cuantifica coincidencias reales que no hayan sido incluidas en el conjunto de referencia.
+    \item \textbf{Protocolo de evaluación:} los resultados provienen de una sola partición por entidad, y las métricas de ambas etapas quedaron cerca de su máximo en el conjunto de prueba (Sección~\ref{sec:discusion_integradora}). Por ello, la evaluación no permite estimar la variabilidad del desempeño entre particiones ni distinguir entre configuraciones con desempeño similar.
+    \item \textbf{Generalización a otros contextos:} los resultados se limitan a las tres bases clínicas del INER; aplicarlos en otra institución requeriría revisar la representación de campos, reentrenar y validar de nuevo el sistema.
 \end{itemize}
 
 
 % ==============================================================================
-% 6.3 TRABAJO FUTURO
+% 6.4 TRABAJO FUTURO
 % ==============================================================================
 \section{Trabajo futuro}
 
 Las extensiones siguientes no son necesarias para interpretar los resultados actuales, pero permitirían evaluar con mayor amplitud la robustez y el alcance operativo del sistema.
 \begin{itemize}
-    \item \textbf{Robustecer la recuperación y la minería de pares difíciles:} ampliar el conjunto de candidatos para incluir registros presentes en una sola fuente y filtrar comparaciones inválidas antes de elegir los candidatos principales.
-    \item \textbf{Aumento de datos ajustado al dominio del problema:} dedicar mayor experimentación al diseño y la calibración de operadores que reproduzcan la variación real entre las bases del INER, como el orden distinto de los componentes del nombre entre Comorbilidad y Económico, su fragmentación en campos separados en Trabajo Social y los errores de codificación de caracteres documentados en el Capítulo~\ref{cap:datos}. El criterio de un buen diseño sería que los pares sintéticos mejoren la pérdida de validación del Bi-Encoder sobre pares reales, en lugar de empeorarla.
-    \item \textbf{Evaluar el efecto del orden y del truncamiento:} procesar cada par en ambas orientaciones, preservando en cada pasada uno de los registros completo, y combinar ambas puntuaciones antes de tomar una decisión.
-    \item \textbf{Otros modelos preentrenados en ambas etapas:} repetir la comparación de serialización con RoBERTa-biomedical y entrenar con él el Cross-Encoder. En este trabajo, RoBERTa-biomedical solo se ajustó en ejecuciones preliminares del Bi-Encoder, con resultados similares a los de BETO, y no se empleó en el Cross-Encoder.
+    \item \textbf{Conjunto de evaluación más exigente:} construir un conjunto de prueba con pares cuya decisión sea menos evidente, por ejemplo coincidencias revisadas manualmente cuyo expediente difiere entre fuentes, de modo que las métricas vuelvan a distinguir entre configuraciones y permitan medir mejoras.
+    \item \textbf{Incertidumbre en ambas etapas y en datos menos separables:} extender la cuantificación de la incertidumbre a la etapa de recuperación y evaluarla en un conjunto con pares de registros ambiguos, para comprobar su utilidad al priorizar casos para revisión humana.
+    \item \textbf{Estimar la estabilidad del desempeño:} complementar la partición actual con validación cruzada K-fold por entidad. Una evaluación completa exigiría entrenar un nuevo Bi-Encoder en cada partición, regenerar los candidatos y los negativos difíciles, y entrenar después un nuevo Cross-Encoder; por ello, multiplica de manera importante el costo de cómputo y el tiempo experimental.
+    \item \textbf{Comparar con una referencia léxica:} contrastar el enfoque neuronal con representaciones TF-IDF en ambas etapas: recuperación mediante similitud léxica para el Bi-Encoder y clasificación de características del par para el Cross-Encoder. Cada etapa requiere un método apropiado, pero la comparación permitiría aislar la contribución del modelado contextual frente a alternativas clásicas.
     \item \textbf{Auditar coincidencias no observadas:} revisar pares no etiquetados con alta similitud y candidatos próximos al límite de recuperación para buscar coincidencias que el conjunto de referencia no contiene.
-    \item \textbf{Comparar con una referencia léxica (baseline):} contrastar el enfoque neuronal con representaciones TF-IDF en ambas etapas: recuperación mediante similitud léxica para el Bi-Encoder y clasificación de características del par para el Cross-Encoder. Cada etapa requiere un método apropiado, pero la comparación permitiría aislar la contribución del modelado contextual frente a alternativas clásicas.
-    \item \textbf{Estimar la estabilidad del desempeño:} complementar la partición actual con validación cruzada K-fold por entidad. Una evaluación completa exigiría entrenar un nuevo Bi-Encoder en cada partición, regenerar los candidatos y los pares difíciles, y entrenar después un nuevo Cross-Encoder; por ello, multiplica de manera importante el costo de cómputo y el tiempo experimental.
+    \item \textbf{Aumento de datos ajustado al dominio del problema:} dedicar mayor experimentación al diseño y la calibración de operadores que reproduzcan la variación real entre las bases del INER, como el orden distinto de los componentes del nombre entre Comorbilidad y Económico, su fragmentación en campos separados en Trabajo Social y los errores de codificación de caracteres documentados en el Capítulo~\ref{cap:datos}. El criterio de un buen diseño sería que los pares sintéticos mejoren la pérdida de validación del Bi-Encoder sobre pares reales, en lugar de empeorarla.
+    \item \textbf{Otros modelos preentrenados en ambas etapas:} repetir la comparación de serialización con RoBERTa-biomedical y entrenar con él el Cross-Encoder. En este trabajo, RoBERTa-biomedical solo se ajustó en ejecuciones preliminares del Bi-Encoder, con resultados similares a los de BETO, y no se empleó en el Cross-Encoder.
+    \item \textbf{Evaluar el efecto del orden y del truncamiento:} procesar cada par en ambas orientaciones, preservando en cada pasada uno de los registros completo, y combinar ambas puntuaciones antes de tomar una decisión.
     \item \textbf{Experimento de ablación de bloques semánticos:} retirar un bloque a la vez en el conjunto de prueba y medir el cambio en el desempeño, para identificar qué información contribuye a las decisiones del sistema.
+    \item \textbf{Robustecer la recuperación y la selección de negativos difíciles:} ampliar el conjunto de candidatos para incluir registros presentes en una sola fuente y filtrar comparaciones inválidas antes de elegir los candidatos principales.
     \item \textbf{Validación y operación en otros contextos:} evaluar el método con datos de otras instituciones e incorporar mecanismos de búsqueda eficientes y herramientas de apoyo a la revisión humana cuando exista un flujo de inferencia definido.
 \end{itemize}
 
 
 % ==============================================================================
-% 6.4 CIERRE
+% 6.5 CIERRE
 % ==============================================================================
 \section{Palabras finales}
 
 La resolución de entidades en bases de datos clínicas fragmentadas es un problema relevante para la continuidad de la información y el análisis de salud. Los resultados muestran que el aprendizaje métrico con modelos de lenguaje preentrenados puede construir representaciones útiles aun cuando los registros provienen de fuentes con esquemas, formatos y niveles de completitud distintos. Sin embargo, el desempeño observado se refiere al conjunto de referencia disponible y no equivale a una validación clínica ni garantiza que se recuperen todas las coincidencias reales.
 
-La contribución central del trabajo es, por tanto, un sistema de referencia reproducible basado en aprendizaje profundo para ligado de registros tabulares en español, junto con una evaluación que separa la recuperación de candidatos, la clasificación de pares y el análisis de incertidumbre. Su uso responsable requiere mantener la revisión humana como parte del proceso, auditar las discrepancias con las etiquetas y volver a validar el método antes de transferirlo a otras instituciones. Bajo esas condiciones, la combinación de reglas de construcción del conjunto de referencia, validación experta y representaciones semánticas aprendidas ofrece una ruta para integrar sistemas clínicos heredados sin exigir una armonización completa previa de sus esquemas.
+El sistema desarrollado puede servir como punto de partida reproducible para el ligado de registros tabulares en español, con una evaluación que separa la recuperación de candidatos, la clasificación de pares y el análisis de incertidumbre. Su uso responsable requiere mantener la revisión humana como parte del proceso, priorizar los casos según la incertidumbre del ligado de registros, auditar las discrepancias con las etiquetas y volver a validar el método antes de transferirlo a otras instituciones. Bajo esas condiciones, la combinación de reglas de construcción del conjunto de referencia, validación experta y representaciones semánticas aprendidas ofrece una ruta para integrar sistemas clínicos heredados sin exigir una armonización completa previa de sus esquemas.
