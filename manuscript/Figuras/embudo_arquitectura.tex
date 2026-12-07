@@ -6,51 +6,47 @@
 \providecolor{hardNegative}{HTML}{E89D9D}
 \begin{center}
 \begin{tikzpicture}[
-  >={Stealth[length=2.5mm]},
+  >={Stealth[length=2.2mm]},
   arr/.style={->, gray!55, dashed, line width=0.9pt},
-  every node/.style={font=\footnotesize}
+  every node/.style={font=\footnotesize},
+  db/.style={cylinder, shape border rotate=90, aspect=0.28, draw=gray!60,
+             fill=white, line width=0.5pt, minimum width=0.8cm, minimum height=0.95cm},
+  pill/.style={rounded corners=5pt, minimum width=1.85cm, minimum height=0.85cm, align=center,
+               execute at begin node={\setlength{\baselineskip}{1.05em}},
+               text=white, font=\footnotesize\bfseries}
 ]
-  % --- Datos tabulares (3 cards escalonadas) ---
-  \filldraw[white, draw=gray!30, line width=0.4pt, rounded corners=2pt] (0.6, -0.7) rectangle (1.8, 0.3);
-  \filldraw[white, draw=gray!30, line width=0.4pt, rounded corners=2pt] (0.3, -0.45) rectangle (1.5, 0.55);
-  \filldraw[white, draw=gray!40, line width=0.4pt, rounded corners=2pt] (0,   -0.2)  rectangle (1.2, 0.8);
-  \node[font=\small\bfseries] at (0.6, 0.3) {Bases};
-  \node[font=\footnotesize, anchor=north] at (0.9, -0.85) {de datos};
+  % --- Bases de datos: tres cilindros escalonados (del fondo al frente) ---
+  \node[db] at (0.6, 0.18) {};
+  \node[db] at (0.3, 0.0) {};
+  \node[db] at (0.0, -0.18) {};
+  \node[font=\footnotesize, anchor=north] at (0.3, -0.85) {Bases de datos};
 
-  % --- Arrow 1 ---
-  \draw[arr] (2.0, 0.05) -- (2.7, 0.05);
+  \draw[arr] (1.15, 0) -- (1.7, 0);
 
-  % --- Embudo 1: Bi-Encoder (petróleo) ---
-  \fill[petroleo] (2.9, -1.1) -- (2.9, 1.1) -- (5.0, 0.45) -- (5.0, -0.45) -- cycle;
-  \node[white, font=\footnotesize\bfseries] at (3.95, 0.25) {Bi-Encoder};
-  \node[white, font=\footnotesize\itshape]  at (3.95, -0.15) {recuperación};
+  % --- Bi-Encoder ---
+  \fill[petroleo] (1.85, -1.05) -- (1.85, 1.05) -- (4.35, 0.45) -- (4.35, -0.45) -- cycle;
+  \node[white, font=\footnotesize\bfseries] at (3.05, 0.2) {Bi-Encoder};
+  \node[white, font=\footnotesize\itshape]  at (3.05, -0.18) {recuperación};
 
-  % --- Arrow 2 ---
-  \draw[arr] (5.2, 0) -- (5.9, 0);
+  \draw[arr] (4.5, 0) -- (5.05, 0);
 
-  % --- Box: top-K candidatos ---
-  \filldraw[white, draw=petroleo, line width=0.7pt, rounded corners=4pt]
-    (6.1, -0.55) rectangle (7.8, 0.55);
-  \node[color=petroleo, font=\footnotesize\bfseries] at (6.95, 0.2)  {top-$K$};
-  \node[color=petroleo, font=\footnotesize]          at (6.95, -0.2) {candidatos};
+  % --- top-K candidatos ---
+  \filldraw[white, draw=petroleo, line width=0.7pt, rounded corners=4pt] (5.2, -0.52) rectangle (7.15, 0.52);
+  \node[color=petroleo, font=\footnotesize\bfseries] at (6.175, 0.19)  {top-$K$};
+  \node[color=petroleo, font=\footnotesize]          at (6.175, -0.19) {candidatos};
 
-  % --- Arrow 3 ---
-  \draw[arr] (8.0, 0) -- (8.7, 0);
+  \draw[arr] (7.3, 0) -- (7.85, 0);
 
-  % --- Embudo 2: Cross-Encoder (vino) ---
-  \fill[vinoCIMAT] (8.9, -0.75) -- (8.9, 0.75) -- (11.7, 0.25) -- (11.7, -0.25) -- cycle;
-  \node[white, font=\footnotesize\bfseries] at (10.3, 0.2)  {Cross-Encoder};
-  \node[white, font=\footnotesize\itshape]  at (10.3, -0.2) {clasificación};
+  % --- Cross-Encoder ---
+  \fill[vinoCIMAT] (8.0, -0.78) -- (8.0, 0.78) -- (11.0, 0.3) -- (11.0, -0.3) -- cycle;
+  \node[white, font=\footnotesize\bfseries] at (9.45, 0.18)  {Cross-Encoder};
+  \node[white, font=\footnotesize\itshape]  at (9.45, -0.2) {clasificación};
 
-  % --- Arrow 4 ---
-  \draw[arr] (11.9, 0) -- (12.6, 0);
-
-  % --- Misma persona / Distinta persona (dos pills) ---
-  \filldraw[semVerde!75, rounded corners=6pt] (12.8, 0.1) rectangle (14.6, 0.9);
-  \node[white, font=\footnotesize\bfseries, align=center] at (13.7, 0.5) {Misma\\persona};
-
-  \filldraw[hardNegative!90, rounded corners=6pt] (12.8, -0.9) rectangle (14.6, -0.1);
-  \node[white, font=\footnotesize\bfseries, align=center] at (13.7, -0.5) {Distinta\\persona};
+  % --- Salidas ---
+  \draw[arr] (11.15, 0.1)  -- (11.75, 0.55);
+  \draw[arr] (11.15, -0.1) -- (11.75, -0.55);
+  \node[pill, fill=semVerde!75,     anchor=west] at (11.85, 0.6)  {Misma\\persona};
+  \node[pill, fill=hardNegative!90, anchor=west] at (11.85, -0.6) {Distinta\\persona};
 \end{tikzpicture}
 \captionof{figure}{Arquitectura del sistema en dos etapas: recuperación de candidatos mediante un Bi-Encoder y clasificación de pares de registros mediante un Cross-Encoder.}
 \label{fig:embudo_arquitectura}
