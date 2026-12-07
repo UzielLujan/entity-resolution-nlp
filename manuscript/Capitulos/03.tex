@@ -605,14 +605,14 @@ Comorbilidad $\leftrightarrow$ Trabajo Social & 16 & 3,187 & 83.9\% \\
 \end{tabular}
 \end{table}
 
-\subsection{Clasificación por etapas}
+\subsection{Etiquetado por etapas}
 
-La vinculación oficial clasifica los 11,487 candidatos aplicando tres criterios en secuencia. La Tabla~\ref{tab:ground_truth} desglosa el resultado de cada capa por cruce entre bases.
+El etiquetado por etapas aplica tres criterios en secuencia a los 11,487 pares candidatos. La Tabla~\ref{tab:ground_truth} desglosa el resultado de cada capa por cruce entre bases.
 
 \begin{table}[H]
 \centering
 \small
-\caption{Vinculación oficial: pares confirmados por capa y cruce}
+\caption{Etiquetado por etapas: pares confirmados por capa y cruce}
 \label{tab:ground_truth}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{lrrrrr}
@@ -728,7 +728,7 @@ La mayoría de las entidades son exclusivas de Trabajo Social, reflejo de su may
 \label{fig:venn_entidades}
 \end{figure}
 
-La Tabla~\ref{tab:sintesis_espacios} condensa el resultado completo de la vinculación oficial en dos paneles: las métricas a nivel de pares y las métricas a nivel de entidades.
+La Tabla~\ref{tab:sintesis_espacios} condensa el resultado completo de la generación del conjunto de datos etiquetados en dos paneles: las métricas a nivel de pares y las métricas a nivel de entidades.
 
 \begin{table}[H]
 \centering
@@ -741,7 +741,7 @@ La Tabla~\ref{tab:sintesis_espacios} condensa el resultado completo de la vincul
 \textbf{Métrica} & \textbf{Valor} \\
 \midrule
 Espacio total cross-CSV               & 151,648,056 \\
-Candidatos (vinculación oficial)      &      11,487 \\
+Candidatos (etiquetado por etapas)    &      11,487 \\
 \quad Llave exacta                    &       9,855 \\
 \quad Métrica clásica                 &       1,118 \\
 \quad Revisión manual                 &         514 \\
