@@ -409,6 +409,7 @@ Se reúnen todas las similitudes de pares positivos en el conjunto $\mathcal{S}_
 Un valor alto indica que los pares positivos y negativos ocupan regiones distinguibles del espacio de \textit{embeddings}, independientemente de una posición específica en la lista de recuperación.
 
 \subsection{Modelos de referencia sin ajuste fino (\textit{baseline zero-shot})}
+\label{sec:be_zeroshot}
 Un modelo preentrenado adquiere representaciones generales del lenguaje, y el paradigma de preentrenamiento y ajuste fino (Sección~\ref{sec:plms}, Figura~\ref{fig:pretraining_finetuning}) las adapta después a una tarea específica, actualizando sus parámetros con datos etiquetados. En este trabajo, ese ajuste es el entrenamiento con MNRL descrito en la Sección~\ref{sec:be_entrenamiento}. Para dimensionar su efecto, se estableció una referencia (\textit{baseline}) con modelos preentrenados utilizados sin ajuste fino (\textit{zero-shot}). Esta referencia responde si las representaciones de un modelo de lenguaje preentrenado organizan por sí mismas los registros por entidad, sin entrenamiento específico para el problema. Se evaluaron tres modelos:
 \begin{itemize}
     \item \textbf{BETO}~\cite{canete2020}: el mismo modelo preentrenado que emplea el Bi-Encoder.

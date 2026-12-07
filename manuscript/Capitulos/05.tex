@@ -3,50 +3,17 @@
 \label{ch:resultados}
 
 % ==============================================================================
-% 5.1 EXPERIMENTO DE SERIALIZACIÓN
+% 5.1 ETAPA 1: RECUPERACIÓN DE CANDIDATOS MEDIANTE UN BI-ENCODER
 % ==============================================================================
-\section{Experimento de serialización}
+\section{Etapa 1: Recuperación de candidatos mediante un Bi-Encoder}
+\label{sec:resultados_bi_encoder}
 
-Se evaluaron las cuatro variantes de serialización que resultan de combinar la presencia de tokens estructurales y el tratamiento de atributos nulos. Todos los modelos se entrenaron con la misma arquitectura, partición por entidad y protocolo de evaluación. La Tabla~\ref{tab:serializacion_resultados} resume los resultados promedio sobre las seis direcciones entre fuentes.
+Esta sección reporta los resultados de la primera etapa en el siguiente orden: el aumento de datos, la comparación de las variantes de serialización, el efecto del ajuste fino y la visualización del espacio aprendido.
 
-\begin{table}[htbp]
-    \centering
-    \small
-    \caption{Resultados del experimento de serialización en test. La separación se calcula con todos los negativos disponibles.}
-    \label{tab:serializacion_resultados}
-    \begin{tabular}{lrrrrr}
-        \hline
-        Variante & Pérdida val. & Época & Recall@5 & MRR & $\Delta_{\mathrm{sep}}$ \\
-        \hline
-        notok\_keepnull & 1.1129 & 8  & 1.0000 & 1.0000 & 10.7220 \\
-        notok\_skipnull & 1.1070 & 13 & 1.0000 & 0.9997 & 11.0866 \\
-        tok\_keepnull   & 1.1157 & 5  & 1.0000 & 0.9996 & 10.6318 \\
-        tok\_skipnull   & \textbf{1.1029} & 17 & 1.0000 & 0.9998 & \textbf{11.2609} \\
-        \hline
-    \end{tabular}
-\end{table}
-
-Las métricas de recuperación se encuentran prácticamente saturadas: todas las variantes alcanzan Recall@5 perfecto y sus diferencias de MRR son menores a cinco diezmilésimas. En consecuencia, $\Delta_{\mathrm{sep}}$ aporta el criterio que permite distinguir la estructura interna del espacio métrico. La variante \texttt{tok\_skipnull} obtuvo simultáneamente la menor pérdida de validación y la mayor separación promedio, por lo que se seleccionó como la configuración de serialización del sistema.
-
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=0.90\textwidth]{Figuras/biencoder_serialization_comparison.png}
-    \caption{Pérdida de validación por época para las cuatro variantes de serialización del Bi-Encoder BETO. Las estrellas indican el checkpoint de menor pérdida de cada ejecución.}
-    \label{fig:biencoder_serialization_comparison}
-\end{figure}
-
-La Figura~\ref{fig:biencoder_serialization_comparison} muestra además una diferencia en la dinámica de optimización. Las dos variantes que omiten nulos conservaron mejoras durante más épocas. La configuración \texttt{tok\_skipnull} alcanzó su mejor checkpoint en la época 17 y ejecutó 20 épocas; \texttt{notok\_skipnull} alcanzó su mínimo en la época 13 y ejecutó 16. En cambio, los mejores checkpoints de \texttt{tok\_keepnull} y \texttt{notok\_keepnull} ocurrieron en las épocas 5 y 8, y las ejecuciones finalizaron por \textit{early stopping} en las épocas 8 y 11, respectivamente, sin recuperar una mejora sostenida de la pérdida de validación.
-
-La omisión de valores nulos evita repetir información ausente que no discrimina entidades y permite que el modelo continúe refinando la representación con las observaciones disponibles. Los tokens estructurales, por su parte, conservan la delimitación entre bloques y pares clave-valor. Esta combinación permite al modelo identificar qué tipo de información representa cada fragmento sin sobrecargar la secuencia con ausencias. La ventaja en separación es moderada frente a \texttt{notok\_skipnull}, por lo que la conclusión debe interpretarse como una selección empírica dentro de este conjunto de datos y no como una regla universal.
-
-
-% ==============================================================================
-% 5.2 AUMENTO DE DATOS
-% ==============================================================================
-\section{Experimentos preliminares de aumento de datos}
+\subsection{Experimentos preliminares con aumento de datos}
 \label{sec:resultados_aumento}
 
-Antes del experimento de serialización se realizaron ejecuciones exploratorias del Bi-Encoder para evaluar el aumento de datos. En ellas, cada registro de entrenamiento se acompañó de $n_{\text{aug}}$ versiones generadas con los operadores de la Tabla~\ref{tab:aug_ops}, y la pérdida de validación se calculó únicamente sobre pares reales entre fuentes. La Tabla~\ref{tab:aumento_resultados} resume tres ejecuciones representativas.
+Antes de comparar las variantes de serialización (Sección~\ref{sec:resultados_serializacion}), se realizaron ejecuciones exploratorias con el Bi-Encoder para evaluar el efecto del aumento de datos. En ellas, cada registro de entrenamiento se acompañó de $n_{\text{aug}}$ versiones generadas con los operadores de la Tabla~\ref{tab:aug_ops}, y la pérdida de validación se calculó únicamente sobre pares reales entre fuentes. La Tabla~\ref{tab:aumento_resultados} resume tres ejecuciones representativas.
 
 \begin{table}[htbp]
     \centering
@@ -54,13 +21,13 @@ Antes del experimento de serialización se realizaron ejecuciones exploratorias 
     \caption{Ejecuciones exploratorias del Bi-Encoder de una época, con lote de 64 y $\tau=0.05$. La ejecución con $n_{\text{aug}}=1$ usó las probabilidades de la Tabla~\ref{tab:aug_ops}; la ejecución con $n_{\text{aug}}=2$, probabilidades de activación más altas. Son previas a las ejecuciones de la Tabla~\ref{tab:serializacion_resultados}, por lo que sus valores no son comparables con ellas.}
     \label{tab:aumento_resultados}
     \begin{tabular}{lrrrr}
-        \hline
-        Ejecución & $n_{\text{aug}}$ & Pares sintéticos & Pérdida entr. & Pérdida val. \\
-        \hline
+        \toprule
+        \textbf{Ejecución} & $\boldsymbol{n_{\text{aug}}}$ & \textbf{Pares sintéticos} & \textbf{Pérdida entr.} & \textbf{Pérdida val.} \\
+        \midrule
         Sin aumento      & 0 & 0\,\%  & 1.314 & 1.107 \\
         Aumento moderado & 1 & 69\,\% & 0.307 & 1.399 \\
         Aumento intenso  & 2 & 82\,\% & 0.217 & 1.531 \\
-        \hline
+        \bottomrule
     \end{tabular}
 \end{table}
 
@@ -69,30 +36,65 @@ Al aumentar el número de versiones modificadas de cada registro, $n_{\text{aug}
 Los operadores introducen variaciones genéricas, como permutaciones, valores enmascarados y errores tipográficos, mientras que las diferencias reales entre las bases del INER son estructurales; por ejemplo, el orden de los componentes del nombre o el conjunto de campos que registra cada fuente (Capítulo~\ref{cap:datos}). Otras configuraciones exploradas, con distintas probabilidades de activación de los operadores, mostraron el mismo comportamiento. Por ello, la configuración final del entrenamiento no emplea aumento de datos; el diseño de operadores que reproduzcan esas diferencias estructurales se retoma como trabajo futuro en el Capítulo~\ref{ch:conclusiones}.
 
 
-% ==============================================================================
-% 5.3 RECUPERACIÓN CON BI-ENCODER
-% ==============================================================================
-\section{Recuperación de candidatos: Bi-Encoder}
+\subsection{Variantes de serialización}
+\label{sec:resultados_serializacion}
 
-Como referencia, se evaluaron sin ajuste fino BETO, RoBERTa-biomedical y paraphrase-multilingual sobre la variante \texttt{notok\_skipnull}. La Tabla~\ref{tab:zeroshot_resultados} muestra que ninguno de los modelos preentrenados produce una recuperación útil sin entrenamiento específico para el problema.
+Descartado el aumento de datos, se evaluaron las cuatro variantes de serialización que resultan de combinar la presencia de tokens estructurales y el tratamiento de atributos nulos. Todos los modelos se entrenaron con la misma arquitectura, partición por entidad y protocolo de evaluación. La Tabla~\ref{tab:serializacion_resultados} resume los resultados promedio sobre las seis direcciones entre fuentes.
 
 \begin{table}[htbp]
     \centering
     \small
-    \caption{Promedios direccionales de los baselines zero-shot en test.}
-    \label{tab:zeroshot_resultados}
-    \begin{tabular}{lrrr}
-        \hline
-        Modelo & Recall@1 & MRR & $\Delta_{\mathrm{sep}}$ \\
-        \hline
-        BETO & 0.0051 & 0.0184 & 0.1583 \\
-        RoBERTa-biomedical & 0.0045 & 0.0183 & 0.1651 \\
-        paraphrase-multilingual & 0.0047 & 0.0248 & 0.1489 \\
-        \hline
+    \caption{Resultados de las variantes de serialización en el conjunto de prueba. La separación se calcula con todos los negativos disponibles.}
+    \label{tab:serializacion_resultados}
+    \begin{tabular}{lrrrrr}
+        \toprule
+        \textbf{Variante} & \textbf{Pérdida val.} & \textbf{Época} & \textbf{Recall@5} & \textbf{MRR} & $\boldsymbol{\Delta_{\mathrm{sep}}}$ \\
+        \midrule
+        \texttt{notok\_keepnull} & 1.1129 & 8  & 1.0000 & 1.0000 & 10.7220 \\
+        \texttt{notok\_skipnull} & 1.1070 & 13 & 1.0000 & 0.9997 & 11.0866 \\
+        \texttt{tok\_keepnull}   & 1.1157 & 5  & 1.0000 & 0.9996 & 10.6318 \\
+        \texttt{tok\_skipnull}   & \textbf{1.1029} & 17 & 1.0000 & 0.9998 & \textbf{11.2609} \\
+        \bottomrule
     \end{tabular}
 \end{table}
 
-Tras el entrenamiento con la función de pérdida MNRL, el efecto del ajuste fino se aprecia directamente al comparar BETO con la misma variante, \texttt{notok\_skipnull} (Tabla~\ref{tab:zeroshot_vs_finetuned}). Como ambas ejecuciones comparten el modelo y la serialización, la diferencia se atribuye al ajuste fino: el modelo preentrenado por sí solo no organiza los registros por entidad, y el entrenamiento con pares entre bases de datos es el que construye el espacio métrico útil para la recuperación. Con la variante \texttt{tok\_skipnull}, el Bi-Encoder alcanza además un Recall@1 promedio de 0.9837, Recall@5 perfecto y MRR de 0.9998.
+Las métricas de recuperación se encuentran prácticamente saturadas: todas las variantes alcanzan Recall@5 perfecto y sus diferencias de MRR son menores a cinco diezmilésimas, por lo que no permiten distinguir entre ellas. El criterio de selección fue la pérdida de validación, que no depende del conjunto de prueba: la variante \texttt{tok\_skipnull} obtuvo la menor y se seleccionó como la configuración de serialización del sistema. La separación $\Delta_{\mathrm{sep}}$, que describe la estructura interna del espacio métrico, se reporta como confirmación: ordena las cuatro variantes igual que la pérdida de validación, y \texttt{tok\_skipnull} obtiene también la mayor separación promedio.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1.0\textwidth]{Figuras/biencoder_serialization_comparison.png}
+    \caption{Pérdida de validación por época para las cuatro variantes de serialización del Bi-Encoder BETO. Las estrellas indican el punto de control de menor pérdida de cada ejecución.}
+    \label{fig:biencoder_serialization_comparison}
+\end{figure}
+
+La Figura~\ref{fig:biencoder_serialization_comparison} muestra además una diferencia en la dinámica de optimización. Las dos variantes que omiten nulos conservaron mejoras durante más épocas. La configuración \texttt{tok\_skipnull} alcanzó su menor pérdida de validación en la época 17 y completó el máximo de 20 épocas; \texttt{notok\_skipnull} alcanzó su mínimo en la época 13 y finalizó por detención temprana en la época 16. En cambio, \texttt{tok\_keepnull} y \texttt{notok\_keepnull} alcanzaron su mejor punto de control en las épocas 5 y 8, respectivamente, y finalizaron por detención temprana tres épocas después, sin volver a mejorar la pérdida de validación.
+
+La omisión de valores nulos es el efecto más consistente: las dos variantes \texttt{skipnull} superan a las dos \texttt{keepnull} tanto en pérdida de validación como en separación. Una interpretación plausible es que omitir los nulos evita repetir información ausente que no discrimina entidades, de modo que el modelo continúa refinando la representación con las observaciones disponibles. El efecto de los tokens estructurales, en cambio, depende del tratamiento de nulos: mejoran ambas métricas cuando los nulos se omiten, pero las empeoran cuando se conservan. Además, la ventaja de \texttt{tok\_skipnull} frente a \texttt{notok\_skipnull} es moderada, por lo que la selección debe interpretarse como un resultado empírico dentro de este conjunto de datos y no como una regla universal.
+
+
+\subsection{Efecto del ajuste fino frente a los modelos de referencia}
+\label{sec:resultados_ajuste_fino}
+
+
+Como referencia, se evaluaron sin ajuste fino BETO, RoBERTa-biomedical y paraphrase-multilingual sobre la variante \texttt{notok\_skipnull}, porque sus vocabularios no incluyen los tokens especiales de las variantes \texttt{tok} (Sección~\ref{sec:be_zeroshot}). La Tabla~\ref{tab:zeroshot_resultados} muestra que ninguno de los modelos preentrenados produce una recuperación útil sin entrenamiento específico para el problema.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Modelos de referencia sin ajuste fino: promedios de las seis direcciones en el conjunto de prueba.}
+    \label{tab:zeroshot_resultados}
+    \begin{tabular}{lrrr}
+        \toprule
+        \textbf{Modelo} & \textbf{Recall@1} & \textbf{MRR} & $\boldsymbol{\Delta_{\mathrm{sep}}}$ \\
+        \midrule
+        BETO & 0.0051 & 0.0184 & 0.1583 \\
+        RoBERTa-biomedical & 0.0045 & 0.0183 & 0.1651 \\
+        paraphrase-multilingual & 0.0047 & 0.0248 & 0.1489 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+La Tabla~\ref{tab:zeroshot_vs_finetuned} aísla el efecto del ajuste fino con MNRL al comparar BETO antes y después del entrenamiento, con la misma variante \texttt{notok\_skipnull}. Como ambas ejecuciones comparten el modelo y la serialización, la diferencia se atribuye al ajuste fino: el modelo preentrenado por sí solo no organiza los registros por entidad, y el entrenamiento con pares entre bases de datos es el que construye el espacio métrico útil para la recuperación. Con la variante \texttt{tok\_skipnull}, el Bi-Encoder alcanza además un Recall@1 promedio de 0.9837, Recall@5 perfecto y MRR de 0.9998.
 
 \begin{table}[htbp]
 \centering
@@ -110,40 +112,61 @@ BETO con ajuste fino (MNRL) & 0.9835 & 1.0000 & 0.9997 & 11.0866 \\
 \end{table}
 
 
+\subsection{Visualización del espacio métrico}
+\label{sec:resultados_umap}
+
+
+Para examinar cualitativamente la estructura aprendida por el Bi-Encoder, se proyectaron a tres dimensiones los \textit{embeddings} de 768 dimensiones que produce el Bi-Encoder seleccionado (\texttt{tok\_skipnull}) para los registros del conjunto de prueba, mediante UMAP (\textit{Uniform Manifold Approximation and Projection})~\cite{mcinnes2018}. UMAP construye primero un grafo ponderado de vecindades en el espacio original y después optimiza una representación de baja dimensionalidad que preserva, en lo posible, esas relaciones locales. Esta técnica permite inspeccionar en una misma figura cómo se distribuyen registros de distintas fuentes y si las observaciones de una misma entidad ocupan vecindades comunes; no se utiliza como medida de desempeño ni como sustituto de la evaluación de recuperación.
+
+La Figura~\ref{fig:umap_entidad_471} muestra una vista tridimensional de los registros pertenecientes a entidades observadas en más de una fuente. Cada punto corresponde a un registro y el color identifica su base de origen. Las anotaciones destacan los tres registros de la entidad 471, correspondientes a JUAN SANCHEZ LAGUNES, provenientes de Económico, Comorbilidad y Trabajo Social. Los tres puntos se encuentran en la misma vecindad local a pesar de las variaciones en el orden del nombre entre fuentes, lo que ilustra el comportamiento que se busca inducir mediante el entrenamiento contrastivo.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{Figuras/umap_entidad_471_poster.png}
+    \caption{Proyección UMAP tridimensional de los registros del conjunto de prueba en el espacio métrico aprendido por el Bi-Encoder (\texttt{tok\_skipnull}). Cada punto representa un registro de una entidad presente en más de una fuente y el color identifica la base de origen. Las anotaciones resaltan los tres registros de la entidad 471, que quedan ubicados en una misma vecindad local.}
+    \label{fig:umap_entidad_471}
+\end{figure}
+
+La proximidad visual de esos puntos es consistente con las métricas de recuperación y separación reportadas anteriormente, pero su interpretación debe mantenerse acotada. UMAP privilegia la preservación de estructura local y puede distorsionar distancias globales; por tanto, la figura sirve para comunicar y diagnosticar el espacio aprendido, no para demostrar por sí sola la recuperación de coincidencias ausentes del \textit{silver standard} ni la calidad del sistema completo.
+
+
 % ==============================================================================
-% 5.4 SELECCIÓN DE NEGATIVOS DIFÍCILES
+% 5.2 CONJUNTO DE DATOS DEL CROSS-ENCODER: SELECCIÓN DE NEGATIVOS DIFÍCILES
 % ==============================================================================
-\section{Selección de negativos difíciles}
+\section{Conjunto de datos del Cross-Encoder: selección de negativos difíciles}
+\label{sec:resultados_hnm}
+
 
 Con el Bi-Encoder entrenado sobre la variante \texttt{tok\_skipnull} se recuperaron los 20 candidatos más similares por registro en cada subconjunto, lo que produjo los conjuntos de pares de la Tabla~\ref{tab:hnm_pares}:
 \begin{itemize}
     \item \textbf{Entrenamiento:} 77,635 pares, con 8.12 negativos difíciles por cada positivo.
-    \item \textbf{Validación:} 16,266 pares.
-    \item \textbf{Prueba:} 16,350 pares.
+    \item \textbf{Validación:} 16,266 pares, con 7.79 negativos difíciles por cada positivo.
+    \item \textbf{Prueba:} 16,350 pares, con 7.79 negativos difíciles por cada positivo.
 \end{itemize}
 
-No se observaron positivos difíciles en las tres particiones: todos los pares positivos conocidos aparecieron en los primeros 20 candidatos. Este resultado confirma que el Bi-Encoder conserva la cobertura necesaria para la segunda etapa. Sin embargo, no demuestra cobertura sobre coincidencias ausentes del \textit{silver standard}; esa limitación se retoma en la discusión final.
+En los tres subconjuntos, todos los pares positivos conocidos aparecieron entre los primeros 20 candidatos. Este resultado confirma que la etapa de recuperación no omitió ninguna coincidencia conocida antes de la segunda etapa. Sin embargo, no permite afirmar lo mismo sobre coincidencias ausentes del \textit{silver standard}; esa limitación se retoma en la Sección~\ref{sec:discusion_integradora}.
 
 
 % ==============================================================================
-% 5.4 CLASIFICACIÓN FINA CON CROSS-ENCODER
+% 5.3 ETAPA 2: CLASIFICACIÓN DE PARES DE REGISTROS MEDIANTE UN CROSS-ENCODER
 % ==============================================================================
-\section{Clasificación de candidatos: Cross-Encoder}
+\section{Etapa 2: Clasificación de pares de registros mediante un Cross-Encoder}
 \label{sec:resultados_cross_encoder}
 
-El Cross-Encoder recibe los pares plausibles recuperados por el Bi-Encoder y decide si ambos registros pertenecen a la misma entidad. A diferencia de la primera etapa, procesa ambos textos conjuntamente y puede contrastar atributos específicos del par antes de emitir una puntuación. Se entrenó con BETO durante tres épocas sobre 8,513 positivos y 69,122 negativos difíciles, usando BCE ponderada con $\texttt{pos\_weight}=8$. La pérdida de validación descendió de 0.00233 en la primera época a $6.51\times10^{-5}$ en la tercera, que se seleccionó como checkpoint final.
 
-La regla de decisión se ajustó de forma independiente al entrenamiento. Con el checkpoint final fijo, se puntuaron los 16,266 pares de validación y se evaluaron 51 umbrales uniformemente espaciados entre cero y uno. El máximo F1 de validación fue 1.0000 con $\delta^*=0.12$. Este umbral se congeló antes de evaluar el conjunto de prueba, por lo que las cifras de test reportadas en la Tabla~\ref{tab:cross_encoder_results} no intervienen en su selección.
+El Cross-Encoder recibe los pares candidatos recuperados por el Bi-Encoder y decide si ambos registros pertenecen a la misma entidad. A diferencia de la primera etapa, procesa ambos textos conjuntamente y puede contrastar atributos específicos del par antes de emitir una puntuación. Se entrenó con BETO durante tres épocas sobre 8,513 positivos y 69,122 negativos difíciles, usando BCE ponderada con $w_{+}=8$. La pérdida de validación descendió de 0.00233 en la primera época a $6.51\times10^{-5}$ en la tercera, cuyo punto de control se seleccionó.
+
+La regla de decisión se ajustó de forma independiente al entrenamiento. Con ese modelo fijo, se puntuaron los 16,266 pares de validación y se evaluaron 51 umbrales uniformemente espaciados entre cero y uno. El F1 de validación alcanzó su máximo, 1.0000, y se eligió como umbral el menor valor de la malla que lo alcanza, $\delta^*=0.12$. Este umbral se congeló antes de evaluar el conjunto de prueba, por lo que las cifras reportadas en la Tabla~\ref{tab:cross_encoder_results} no intervienen en su selección.
 
 \begin{table}[htbp]
     \centering
     \small
-    \caption{Evaluación del Cross-Encoder final en test con $\delta^*=0.12$.}
+    \caption{Evaluación del Cross-Encoder en el conjunto de prueba con $\delta^*=0.12$.}
     \label{tab:cross_encoder_results}
     \begin{tabular}{l r}
-        \hline
-        Métrica & Valor \\
-        \hline
+        \toprule
+        \textbf{Métrica} & \textbf{Valor} \\
+        \midrule
         Pares evaluados & 16,350 \\
         F1 & 0.9997 \\
         Precisión & 1.0000 \\
@@ -152,50 +175,36 @@ La regla de decisión se ajustó de forma independiente al entrenamiento. Con el
         PR-AUC / ROC-AUC & 1.0000 / 1.0000 \\
         Verdaderos positivos / negativos & 1,859 / 14,490 \\
         Falsos positivos / negativos & 0 / 1 \\
-        \hline
+        \bottomrule
     \end{tabular}
 \end{table}
 
 La distribución de puntuaciones confirma la separación lograda en los pares candidatos: la media de los positivos fue 0.99943 (desviación estándar 0.02318), mientras que la de los negativos fue $2.90\times10^{-5}$ (desviación estándar $6.82\times10^{-5}$). Este resultado no implica que la tarea completa esté resuelta, pues mide solo los pares propuestos por la etapa de recuperación y las etiquetas disponibles constituyen un \textit{silver standard}.
 
-La inspección del único falso negativo, correspondiente al caso PRADO APOLINAR, reveló que la etiqueta de referencia había unido a dos personas distintas: los registros atribuidos a una misma entidad contenían nombres y eventos incompatibles. El modelo asignó al par una puntuación de 0.0001, es decir, lo separó correctamente; el error correspondía a la etiqueta y no al modelo. Esta fusión incorrecta había pasado inadvertida durante la construcción de las etiquetas y solo se identificó porque el modelo contradijo la etiqueta, lo que ilustra la dificultad de detectar un falso positivo discutida en la Sección~\ref{sec:metricas_clasificacion}. Más que como una prueba concluyente de exactitud, el caso se considera evidencia de que el modelo puede apoyar la auditoría de etiquetas y priorizar casos para revisión humana. La calibración mediante \textit{temperature scaling} se ejecutó después de esta evaluación para analizar incertidumbre; no volvió a seleccionar ni modificó el umbral de decisión.
+La inspección del único falso negativo, correspondiente al caso PRADO APOLINAR, reveló que la etiqueta de referencia había unido a dos personas distintas: los registros atribuidos a una misma entidad contenían nombres y eventos incompatibles. El modelo asignó al par una puntuación de $6.1\times10^{-5}$, es decir, lo separó correctamente; el error correspondía a la etiqueta y no al modelo. Las métricas de la Tabla~\ref{tab:cross_encoder_results} se reportan con la etiqueta original; con la etiqueta corregida, el par sería un verdadero negativo y el sistema no tendría errores en el conjunto de prueba. Esta fusión incorrecta había pasado inadvertida durante la construcción de las etiquetas y solo se identificó porque el modelo contradijo la etiqueta, lo que ilustra la dificultad de detectar un falso positivo discutida en la Sección~\ref{sec:metricas_clasificacion}. Más que como una prueba concluyente de exactitud, el caso se considera evidencia de que el modelo puede apoyar la auditoría de etiquetas y priorizar casos para revisión humana.
 
 
 % ==============================================================================
-% 5.5 VISUALIZACIÓN UMAP
-% ==============================================================================
-\section{Visualización del espacio métrico}
-
-Para examinar cualitativamente la estructura aprendida por el Bi-Encoder, se proyectaron sus \textit{embeddings} de 768 dimensiones a tres dimensiones mediante UMAP (\textit{Uniform Manifold Approximation and Projection})~\cite{mcinnes2018}. UMAP construye primero un grafo ponderado de vecindades en el espacio original y después optimiza una representación de baja dimensionalidad que preserva, en lo posible, esas relaciones locales. Esta técnica permite inspeccionar en una misma figura cómo se distribuyen registros de distintas fuentes y si las observaciones de una misma entidad ocupan vecindades comunes; no se utiliza como medida de desempeño ni como sustituto de la evaluación de recuperación.
-
-La Figura~\ref{fig:umap_entidad_471} muestra una vista 3D de los registros pertenecientes a entidades observadas en más de una fuente. Cada punto corresponde a un registro y el color identifica su base de origen. Las anotaciones destacan los tres registros de la entidad 471, correspondientes a JUAN SANCHEZ LAGUNES, provenientes de Económico, Comorbilidad y Trabajo Social. Los tres puntos se encuentran en la misma vecindad local a pesar de las variaciones en el orden del nombre entre fuentes, lo que ilustra el comportamiento que se busca inducir mediante el entrenamiento contrastivo.
-
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=\textwidth]{Figuras/umap_entidad_471_poster.png}
-    \caption{Proyección UMAP tridimensional del espacio métrico aprendido por el Bi-Encoder. Cada punto representa un registro de una entidad presente en más de una fuente y el color identifica la base de origen. Las anotaciones resaltan los tres registros de la entidad 471, que quedan ubicados en una misma vecindad local.}
-    \label{fig:umap_entidad_471}
-\end{figure}
-
-La proximidad visual de esos puntos es consistente con las métricas de recuperación y separación reportadas anteriormente, pero su interpretación debe mantenerse acotada. UMAP privilegia la preservación de estructura local y puede distorsionar distancias globales; por tanto, la figura sirve para comunicar y diagnosticar el espacio aprendido, no para demostrar por sí sola la cobertura de coincidencias no observadas ni la calidad del sistema completo.
-
-
-% ==============================================================================
-% 5.6 CALIBRACIÓN E INCERTIDUMBRE
+% 5.4 CALIBRACIÓN E INCERTIDUMBRE
 % ==============================================================================
 \section{Calibración e incertidumbre}
 \label{sec:resultados_calibracion}
 
-La calibración mediante \textit{temperature scaling} se ejecutó después de fijar el umbral y no modificó la regla de decisión. Sobre validación, el ajuste produjo $T=0.065256$, con ECE de $3.7\times10^{-5}$ antes de calibrar y 0 después. La validación perfectamente separable hizo que la transformación llevara las probabilidades calibradas a valores extremos; en test, la entropía calibrada media fue prácticamente nula.
 
-Por esta razón, el diagnóstico de ambigüedad se realizó con la entropía de la puntuación cruda. Nueve de los 16,350 pares de test alcanzaron $H(p)\geq0.01$ bits; ninguno superó 0.1 bits. El Parquet de incertidumbre conserva, por par, la puntuación cruda, la probabilidad calibrada, ambas entropías y el margen respecto de $\delta^*=0.12$. El caso PRADO ilustra el límite de esta lectura: una predicción muy confiada puede discrepar de una etiqueta que posteriormente requiere revisión. La incertidumbre cuantificada se limita a los pares que llegan al Cross-Encoder; no incorpora posibles coincidencias que la etapa de recuperación no haya propuesto.
+La calibración mediante \textit{temperature scaling} se ejecutó después de fijar el umbral y no modificó la regla de decisión. Sobre validación, el ajuste produjo $T=0.065256$, con ECE de $3.7\times10^{-5}$ antes de calibrar y 0 después. La validación perfectamente separable hizo que la transformación llevara las probabilidades calibradas a valores extremos; en el conjunto de prueba, la entropía calibrada media fue prácticamente nula.
+
+Por esta razón, el diagnóstico de ambigüedad se realizó con la entropía de la puntuación cruda. Nueve de los 16,350 pares del conjunto de prueba, siete negativos y dos positivos, alcanzaron $H(s_{\mathrm{raw},i})\geq0.01$ bits, y la mayor entropía observada fue de 0.06 bits; los nueve se clasificaron correctamente. El margen al umbral (ecuación~\ref{eq:decision_margin}) conduce a la misma lectura: su valor mínimo fue 0.113, por lo que ningún par quedó cerca de la frontera de decisión. El negativo con mayor puntuación obtuvo 0.0069 y, salvo el falso negativo, el positivo con menor puntuación obtuvo 0.993. El caso PRADO ilustra el límite de esta lectura: una predicción muy confiada puede discrepar de una etiqueta que posteriormente requiere revisión. Con un margen de 0.12 y una entropía prácticamente nula, ninguna de las dos señales lo habría propuesto para revisión. La incertidumbre cuantificada se limita a los pares que llegan al Cross-Encoder; no incorpora posibles coincidencias que la etapa de recuperación no haya propuesto.
 
 
 % ==============================================================================
-% 5.7 DISCUSIÓN INTEGRADORA
+% 5.5 DISCUSIÓN INTEGRADORA
 % ==============================================================================
 \section{Discusión integradora}
+\label{sec:discusion_integradora}
+
 
 El sistema en dos etapas conserva entre los candidatos recuperados todos los pares que corresponden a la misma persona y logra una clasificación casi perfecta, ambos respecto del \textit{silver standard} disponible. La comparación entre variantes identifica a \texttt{tok\_skipnull} como la mejor configuración dentro del experimento, aunque la ventaja en separación frente a \texttt{notok\_skipnull} es reducida. Esta conclusión se sostiene en pérdida de validación y $\Delta_{\mathrm{sep}}$, pues las métricas de ranking se saturan en el conjunto de prueba.
+
+Esa saturación acota el alcance de los resultados. Las métricas de ambas etapas están cerca de su máximo: Recall@5 es perfecto en las cuatro variantes, el Cross-Encoder comete un solo error en 16,350 pares y ningún par queda cerca del umbral. En estas condiciones, las diferencias entre configuraciones quedan por debajo de lo que la evaluación puede distinguir, y comparar mejoras futuras requerirá un conjunto de evaluación más exigente. El aumento de datos, por su parte, no mejoró la generalización a pares reales, lo que indica que las variaciones relevantes entre las bases del INER son estructurales y no tipográficas. Por último, el caso PRADO muestra una utilidad del sistema que las métricas no reflejan: al contradecir una etiqueta, el modelo permitió identificar un error del \textit{silver standard}.
 
 El resultado no equivale a una validación clínica ni a una garantía de que se recuperen todas las coincidencias reales. Las etiquetas fueron construidas mediante un proceso de consolidación y revisión, por lo que pueden conservar errores o coincidencias no observadas. En consecuencia, el sistema debe entenderse como un apoyo a la integración de registros y a la priorización de revisión humana, no como un sustituto autónomo de validación institucional.
