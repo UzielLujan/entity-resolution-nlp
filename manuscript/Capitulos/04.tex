@@ -213,6 +213,7 @@ Las arquitecturas de tipo Transformer procesan como máximo un número fijo de t
 Ningún registro excede el límite de 512 tokens; el máximo observado es de 368, en \texttt{tok\_keepnull}. Agregar los tokens especiales y conservar los valores nulos aumenta la cantidad de tokens de cada registro: por ello, \texttt{tok\_keepnull} produce las secuencias más largas y \texttt{notok\_skipnull}, las más cortas. La situación cambia cuando dos registros se concatenan en una sola secuencia de entrada, como ocurre en el Cross-Encoder (Sección~\ref{sec:cross_encoder}), donde una parte de los pares sí puede exceder el límite y ser truncada.
 
 \subsection{División experimental}
+\label{sec:division_experimental}
 
 Las cuatro variantes contienen los mismos registros y etiquetas de entidad y difieren únicamente en su serialización; por ello, comparten la misma partición experimental.
 Esta división del dataset se realiza a nivel de entidad, en proporción 70/15/15:
@@ -231,7 +232,7 @@ Realizar la división a nivel de entidad garantiza que todos los registros de un
 \section{Etapa 1: Recuperación de candidatos mediante un Bi-Encoder}
 \label{sec:bi_encoder}
 
-La etapa de recuperación de candidatos emplea una arquitectura \textbf{Bi-Encoder} basada en \textit{Sentence-BERT} (SBERT)~\cite{reimers2019}. A diferencia de un Transformer convencional que procesa un par de secuencias de forma conjunta, el Bi-Encoder utiliza dos codificadores con pesos compartidos (arquitectura siamesa) que procesan cada registro de forma independiente. Cada registro serializado se pasa por el mismo Transformer preentrenado y la representación de la secuencia completa se condensa en un vector denso mediante \textit{mean pooling} sobre los tokens de salida de la última capa oculta.
+La etapa de recuperación de candidatos emplea un Bi-Encoder con la configuración siamesa de \textit{Sentence-BERT} (SBERT)~\cite{reimers2019}, descrita en la Sección~\ref{sec:biencoder} y esquematizada en la Figura~\ref{fig:bi_encoder_siamese}: cada registro serializado se procesa de forma independiente con un mismo Transformer preentrenado, y su representación se condensa en un vector denso mediante el promedio (\textit{mean pooling}) de las salidas de la última capa oculta. Las subsecciones siguientes describen la arquitectura, el conjunto de datos, la función de pérdida, el entrenamiento y la evaluación de esta etapa.
 
 \subsection{Arquitectura}
 
@@ -242,91 +243,117 @@ La Tabla~\ref{tab:biencoder_config} resume la arquitectura del Bi-Encoder.
 \caption{Arquitectura del Bi-Encoder}
 \label{tab:biencoder_config}
 \small
-\begin{tabular}{>{\raggedright\arraybackslash}p{4.5cm}
+\begin{tabular}{>{\raggedright\arraybackslash}p{4cm}
                 >{\raggedright\arraybackslash}p{10cm}}
 \toprule
 \textbf{Componente} & \textbf{Especificación} \\
 \midrule
-\emph{Backbone} & \textbf{BETO} (BERT-base español, \texttt{dccuchile/bert-base-spanish-wwm-cased}) \\
+\emph{Backbone} & \textbf{BETO}, BERT-base en español (\texttt{dccuchile/bert-base-spanish-wwm-cased}); intercambiable por RoBERTa-biomedical (\texttt{PlanTL-GOB-ES/\allowbreak roberta-base-biomedical-clinical-es}) \\
 Dimensión de salida & 768 \\
-Estrategia de \textit{pooling} & Promedio de las representaciones de la última capa oculta, excluyendo los tokens de relleno (\textit{padding}) mediante la máscara de atención \\
-Longitud máxima de secuencia & 512 \textit{tokens} \\
-Vocabulario extendido & 7 tokens especiales: \texttt{[BLK\_ID]}, \texttt{[BLK\_CLIN]}, \texttt{[BLK\_GEO]}, \texttt{[BLK\_SOCIO]}, \texttt{[BLK\_ADMIN]}, \texttt{[COL]}, \texttt{[VAL]} \\
-Inicialización tokens & \textit{Warm init}: promedio de los \textit{embeddings} de tokens de palabras ancla en español (ej. \texttt{[BLK\_ID]} $\leftarrow$ \texttt{\{identidad, identificación, paciente, nombre, persona\}}) \\
+Estrategia de \textit{pooling} & Promedio de la última capa oculta sobre los tokens del registro (máscara de atención), con normalización L2 \\
+Longitud máxima de secuencia & 512 tokens \\
+Tokens especiales & 7 tokens estructurales de bloque y de atributo (Sección~\ref{sec:early_fusion}) \\
+Inicialización de los tokens especiales & Informada (\textit{warm initialization}), con las palabras ancla de la Tabla~\ref{tab:warm_init} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-La arquitectura admite intercambiar el \emph{backbone} (BETO o RoBERTa-biomedical) sin cambios en el resto del pipeline. La inicialización \textit{warm} de los siete tokens especiales se describe en la Sección~\ref{sec:early_fusion}.
+El \emph{backbone} corresponde al Transformer preentrenado $T_\theta$ descrito en la Sección~\ref{sec:biencoder}. BETO y RoBERTa-biomedical comparten el tamaño BERT-base, con representaciones de dimensión 768, por lo que uno puede sustituir al otro sin modificar el resto del sistema; solo cambia el tokenizador, al que se agregan los mismos siete tokens especiales. Los resultados del Capítulo~\ref{ch:resultados} corresponden a BETO.
+
+Los registros serializados tienen longitudes distintas (Tabla~\ref{tab:tokens_comparativo}), pero el Transformer procesa cada lote como un tensor de dimensiones fijas. Por ello, las secuencias de un lote se completan hasta la longitud de la más larga con un token de relleno (\texttt{[PAD]}), que no forma parte del registro y solo cumple una función de procesamiento. Para que estos tokens no influyan en la representación, se acompaña cada secuencia con una máscara de atención $m_t\in\{0,1\}$, que vale 1 en los tokens del registro y 0 en los de relleno. La máscara cumple dos funciones:
+\begin{itemize}
+    \item dentro del Transformer, impide que la autoatención asigne peso a las posiciones de relleno;
+    \item en el \textit{pooling}, restringe el promedio a los tokens del registro.
+\end{itemize}
+Ningún registro excede el límite de 512 tokens, por lo que el Bi-Encoder no trunca su entrada. Así, cada registro $x$ produce la matriz $\mathbf{H}=T_\theta(x)$ de representaciones contextualizadas, y su \textit{embedding} se obtiene como
+\begin{equation}
+\label{eq:biencoder_pooling}
+\mathbf{u}=\frac{\sum_{t=1}^{L} m_t\,\mathbf{H}_t}{\sum_{t=1}^{L} m_t},
+\qquad
+\mathbf{z}=\frac{\mathbf{u}}{\lVert\mathbf{u}\rVert_2},
+\end{equation}
+donde $L$ es la longitud de la secuencia con relleno y el denominador del primer cociente cuenta solo los tokens del registro.
+
+Con esta normalización, el producto punto entre dos \textit{embeddings} equivale a su similitud coseno, la medida que emplean tanto la función de pérdida (Sección~\ref{sec:be_entrenamiento}) como la recuperación de candidatos (Sección~\ref{sec:metricas_recuperacion}). Además, como cada registro se codifica una sola vez, los \textit{embeddings} de todas las bases de datos pueden calcularse y almacenarse antes de la recuperación.
 
 \subsection{Dataset de entrenamiento y aumento de datos}
+\label{sec:be_dataset}
 
-El \texttt{BiEncoderDataset} construye dos tipos de pares por época:
+En cada época, el conjunto de entrenamiento del Bi-Encoder se compone de dos tipos de pares:
 
 \begin{itemize}
     \item \textbf{Pares positivos entre fuentes a nivel registro:} combinaciones de registros de distintas fuentes con el mismo \texttt{entity\_id}.
-    \item \textbf{Pares sintéticos (aumento de datos):} cada registro original y su versión aumentada, generada \textit{on-the-fly}.
+    \item \textbf{Pares sintéticos (aumento de datos):} cada registro original y su versión aumentada, generada durante el entrenamiento.
 \end{itemize}
 
 El aumento de datos genera $n_{\text{aug}}$ versiones modificadas de cada registro original mediante operadores que actúan sobre su serialización. La Tabla~\ref{tab:aug_ops} resume los operadores implementados. Su diseño adapta los operadores que Ditto propuso para el emparejamiento de entidades~\cite{li2020} a los bloques y atributos de los registros del INER, y agrega la inyección de errores tipográficos, motivada por los errores de captura documentados en el Capítulo~\ref{cap:datos}.
-La implementación permite que $n_{\text{aug}}$ sea un parámetro configurable para experimentación. En experimentos preliminares de entrenamiento del Bi-Encoder se varió $n_{\text{aug}}$; sin embargo, con base en sus resultados, presentados en la Sección~\ref{sec:resultados_aumento}, en la configuración final del entrenamiento de los modelos se optó por no emplear aumento de datos ($n_{\text{aug}}=0$).
+La implementación permite que $n_{\text{aug}}$ sea un parámetro configurable para experimentación. En experimentos preliminares de entrenamiento del Bi-Encoder se varió $n_{\text{aug}}$; sin embargo, con base en sus resultados, presentados en la Sección~\ref{sec:resultados_aumento}, en la configuración final del entrenamiento de los modelos se optó por \textbf{no emplear aumento de datos} ($n_{\text{aug}}=0$).
 
 \begin{table}[H]
 \centering
-\caption{Operadores de aumento de datos implementados (parsean tokens \texttt{[BLK\_*]}, \texttt{[COL]}, \texttt{[VAL]})}
+\caption{Operadores de aumento de datos implementados}
 \label{tab:aug_ops}
 \small
-\begin{tabular}{>{\raggedright\arraybackslash}p{3.5cm}
-                >{\raggedright\arraybackslash}p{3.5cm}
-                >{\centering\arraybackslash}p{2cm}
-                >{\raggedright\arraybackslash}p{5.5cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.2cm}
+                >{\centering\arraybackslash}p{2.2cm}
+                >{\raggedright\arraybackslash}p{7.6cm}}
 \toprule
-\textbf{Operador} & \textbf{Parámetro} & \textbf{Prob. default} & \textbf{Descripción} \\
+\textbf{Operador} & \textbf{Probabilidad} & \textbf{Descripción} \\
 \midrule
-\texttt{shuffle\_blocks} & \texttt{shuffle\_blocks\_prob} & 0.30 & Permuta bloques completos (\texttt{[BLK\_*]} + contenido) como unidades atómicas \\
-\texttt{shuffle\_columns} & \texttt{shuffle\_columns\_prob} & 0.30 & Permuta pares \texttt{[COL]} \dots \texttt{[VAL]} dentro de cada bloque \\
-\texttt{mask\_attributes} & \texttt{mask\_prob} & 0.25 & Reemplaza valor por \texttt{NULL} (protege \texttt{nombre}, \texttt{expediente}) \\
-\texttt{inject\_typos} & \texttt{typo\_prob} & 0.25/palabra & Inserta/delección/sustitución/transposición de caracteres \\
-\texttt{delete\_span} & \texttt{delete\_prob} & 0.0 (off) & Elimina spans aleatorios de tokens \\
+\texttt{shuffle\_blocks}  & 0.30 & Permuta el orden de los bloques completos \\
+\texttt{shuffle\_columns} & 0.30 & Permuta el orden de los atributos dentro de cada bloque \\
+\texttt{mask\_attributes} & 0.25 & Reemplaza valores por \texttt{NULL}, excepto en \texttt{nombre} y \texttt{expediente} \\
+\texttt{inject\_typos}    & 0.25 por palabra & Inserta, elimina, sustituye o transpone caracteres \\
+\texttt{delete\_span}     & 0.0 (desactivado) & Elimina segmentos aleatorios de tokens \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-La validación se ejecuta \textbf{solo sobre pares positivos entre fuentes a nivel registro} (sin aumento de datos) para medir el rendimiento real.
+El conjunto de validación, en cambio, contiene únicamente pares positivos reales entre fuentes, sin aumento de datos. De este modo, la pérdida de validación mide el desempeño sobre la variación que existe realmente entre las bases y permite comprobar si lo aprendido a partir de los pares sintéticos se transfiere a registros reales de fuentes distintas.
 
-\subsection{Función de pérdida: MNRL}
+\subsection{Función de pérdida y entrenamiento}
+\label{sec:be_entrenamiento}
 
-Los parámetros del Bi-Encoder se ajustan minimizando la función de pérdida \textbf{Multiple Negatives Ranking Loss} (MNRL), basada en la estrategia de múltiples negativos en lote de Henderson et al.~\cite{henderson2017} y descrita en la Sección~\ref{sec:mnrl}. Para un lote de $N$ pares positivos $\{(a_i,b_i)\}_{i=1}^{N}$, con la matriz de similitudes $S_{ij}=\operatorname{sim}_\theta(x_{a_i},x_{b_j})/\tau$, la pérdida es
+El entrenamiento del Bi-Encoder se plantea como un problema de aprendizaje métrico (Sección~\ref{sec:aprendizaje_metrico}): se busca un espacio de representación en el que los registros de una misma entidad queden próximos y los de entidades distintas, alejados (Figura~\ref{fig:espacio_metrico}). Para construirlo, los parámetros del Bi-Encoder se ajustan minimizando la función de pérdida \textbf{Multiple Negatives Ranking Loss} (MNRL), basada en la estrategia de múltiples negativos en lote de Henderson et al.~\cite{henderson2017} y descrita en la Sección~\ref{sec:mnrl}. Para un lote de $N$ pares positivos $\{(a_i,b_i)\}_{i=1}^{N}$, se construye la matriz de similitudes escaladas por la temperatura $\tau$,
+\[
+S_{ij}=\frac{\operatorname{sim}_\theta(x_{a_i},x_{b_j})}{\tau},\qquad i,j=1,\ldots,N,
+\]
+y la pérdida es
 \[
 \mathcal{L}_{\text{MNRL}}=-\frac{1}{N}\sum_{i=1}^{N}\log\frac{\exp(S_{ii})}{\sum_{j=1}^{N}\exp(S_{ij})}
 \tag{\ref{eq:mnrl}}
 \]
-En este trabajo, $\operatorname{sim}_\theta$ (ecuación~\ref{eq:sim_theta}) es la similitud coseno entre representaciones normalizadas en norma L2: para cada registro de consulta $a_i$, el registro $b_i$ de la misma entidad actúa como positivo, y los demás $N-1$ registros del lote, como negativos.
+En este trabajo, $\operatorname{sim}_\theta$ (ecuación~\ref{eq:sim_theta}) es la similitud coseno entre representaciones normalizadas en norma L2: para cada registro de consulta $a_i$, el registro $b_i$ de la misma entidad actúa como positivo, y los demás $N-1$ registros del lote, como negativos. Al minimizar esta pérdida, el modelo aumenta la similitud de cada consulta con su positivo respecto de la de los negativos del lote; es decir, acerca en el espacio los registros de una misma entidad y aleja los de entidades distintas. La Figura~\ref{fig:mnrl_entrenamiento} ilustra este proceso en un lote de 64 pares. Sobre este espacio métrico se realiza la recuperación de candidatos descrita en la Sección~\ref{sec:metricas_recuperacion}.
 
-\subsection{Entrenamiento}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{Figuras/mnrl_matriz_entrenamiento.pdf}
+\caption{Similitud coseno entre los registros de consulta $a_i$ (filas) y los registros $b_j$ (columnas) de un lote de 64 pares positivos durante la primera época de un entrenamiento preliminar del Bi-Encoder. Los paneles muestran el lote procesado al inicio, a la mitad y al final de esa época. La diagonal corresponde a los pares positivos. Al inicio, todas las similitudes son cercanas a 0.94; al final de la época, las de los negativos descienden en promedio a 0.12, y algunas toman valores negativos, mientras que las de los positivos se mantienen cerca de 0.78. La escala de color se ajustó al intervalo observado, $[-0.25,\,1]$, para resaltar las similitudes negativas.}
+\label{fig:mnrl_entrenamiento}
+\end{figure}
 
-El Bi-Encoder se entrenó con MNRL (ecuación~\ref{eq:mnrl}) en lotes de $N=64$ pares positivos, de modo que cada registro de consulta se compara con 63 negativos en cada paso. Como el Bi-Encoder codifica cada registro por separado, las similitudes entre todos los pares del lote se obtienen a partir de una sola codificación de sus $2N$ registros. La temperatura, cuyo efecto sobre la distribución de similitudes se describe en la Sección~\ref{sec:mnrl}, se fijó en $\tau=0.07$ tras una exploración preliminar, sin una búsqueda exhaustiva de hiperparámetros. Puesto que el tamaño del lote determina el número de negativos por consulta, su valor quedó limitado principalmente por la memoria disponible en la GPU. La Tabla~\ref{tab:biencoder_training} resume la configuración de entrenamiento.
+El entrenamiento se realizó en lotes de $N=64$ pares positivos, de modo que cada registro de consulta se compara con 63 negativos en cada paso. Como el Bi-Encoder codifica cada registro por separado, las similitudes entre todos los pares del lote se obtienen a partir de una sola codificación de sus $2N$ registros. La temperatura, cuyo efecto sobre la distribución de similitudes se describe en la Sección~\ref{sec:mnrl}, se fijó en $\tau=0.07$ tras una exploración preliminar, sin una búsqueda exhaustiva de hiperparámetros. Puesto que el tamaño del lote determina el número de negativos por consulta, su valor quedó limitado principalmente por la memoria disponible en la GPU. La Tabla~\ref{tab:biencoder_training} resume la configuración de entrenamiento.
 
 \begin{table}[H]
 \centering
-\caption{Configuración de entrenamiento del Bi-Encoder con la variante \texttt{tok\_skipnull}}
+\caption{Configuración de entrenamiento del Bi-Encoder}
 \label{tab:biencoder_training}
 \small
-\begin{tabular}{>{\raggedright\arraybackslash}p{4.5cm}
+\begin{tabular}{>{\raggedright\arraybackslash}p{4cm}
                 >{\raggedright\arraybackslash}p{10cm}}
 \toprule
 \textbf{Hiperparámetro} & \textbf{Valor} \\
 \midrule
-\textit{Optimizer} & AdamW con \textit{layer-wise LR decay} (factor 0.95 por capa, preserva morfología española en capas bajas) \\
-\textit{Learning rate} base & $2\times10^{-5}$ \\
-\textit{Warmup ratio} & 0.06 \\
-\textit{Batch size} & 64 \\
-Temperatura MNRL ($\tau$) & 0.07 \\
-Épocas & Máximo 20; mejor \textit{checkpoint} en la época 17 \\
-Pares sintéticos por registro & 0 \\
-\textit{Gradient clipping} & $\max\_norm = 1.0$ \\
-\textit{Mixed precision} & AMP (FP16) \\
-Early stopping & Paciencia de 3 épocas; conserva el modelo con menor pérdida de validación \\
+Optimizador & AdamW con decaimiento de la tasa de aprendizaje por capa: factor de 0.95 por capa, de la salida hacia la entrada \\
+Tasa de aprendizaje base & $2\times10^{-5}$ \\
+Calentamiento (\textit{warmup}) & 6\% de los pasos de entrenamiento \\
+Tamaño de lote & 64 \\
+Temperatura de MNRL ($\tau$) & 0.07 \\
+Épocas & Máximo 20 \\
+Detención temprana & Paciencia de 3 épocas; se conserva el modelo con menor pérdida de validación \\
+Pares sintéticos por registro ($n_{\text{aug}}$) & 0 \\
+Recorte del gradiente & Norma máxima de 1.0 \\
+Precisión mixta & AMP (FP16) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -336,16 +363,16 @@ El mismo procedimiento se aplicó a cada una de las cuatro variantes de serializ
 \subsection{Recuperación y métricas de evaluación}
 \label{sec:metricas_recuperacion}
 
-Una vez entrenado, todos los registros se codifican en embeddings L2-normalizados de dimensión $d=768$. La recuperación para una consulta $q$ contra una base $B$ es una búsqueda de $K$ vecinos más cercanos por similitud coseno. La evaluación es \textbf{bidireccional} para cada par de fuentes $A$ y $B$:
+Una vez entrenado el Bi-Encoder, todos los registros se codifican en \textit{embeddings} L2-normalizados de dimensión $d=768$. La recuperación para una consulta $q$ contra una base $B$ es una búsqueda de $K$ vecinos más cercanos por similitud coseno. La evaluación es \textbf{bidireccional} para cada par de bases de datos $A$ y $B$:
 \[
 A\rightarrow B \quad \text{y} \quad B\rightarrow A
 \]
-Para una dirección A$\rightarrow$B, sean $Q \in \mathbb{R}^{n \times d}$ y $C \in \mathbb{R}^{m \times d}$ las matrices de embeddings de las consultas de A y de los candidatos de B, respectivamente. Se construye la matriz de similitudes
+Para una dirección A$\rightarrow$B, sean $Q \in \mathbb{R}^{n \times d}$ y $C \in \mathbb{R}^{m \times d}$ las matrices de \textit{embeddings} de las consultas de A y de los candidatos de B, respectivamente. Se construye la matriz de similitudes
 \begin{equation}
-    S = QC^{\top} \in \mathbb{R}^{n \times m}.
+    S^{A\rightarrow B} = QC^{\top} \in \mathbb{R}^{n \times m}.
     \label{eq:similarity_matrix}
 \end{equation}
-Como los embeddings tienen norma L2 igual a uno, cada entrada $S_{ij}=\mathbf{q}_i^{\top}\mathbf{c}_j$ equivale a la similitud coseno entre la consulta $i$ y el candidato $j$. Cada fila de la matriz $S$ (ecuación~\ref{eq:similarity_matrix}) contiene las similitudes de una consulta contra todos los candidatos de la fuente opuesta; sobre esa fila se identifican los positivos mediante \texttt{entity\_id}, lo que permite obtener el orden de recuperación de los registros candidatos y las distribuciones de la similitud coseno de los pares positivos y negativos. A partir de ambas cantidades se calculan las métricas descritas a continuación.
+Como los \textit{embeddings} tienen norma L2 igual a uno, cada entrada $S^{A\rightarrow B}_{ij}=\mathbf{q}_i^{\top}\mathbf{c}_j$ equivale a la similitud coseno entre la consulta $i$ y el candidato $j$. Cada fila de la matriz $S^{A\rightarrow B}$ (ecuación~\ref{eq:similarity_matrix}) contiene las similitudes de una consulta contra todos los candidatos de la fuente opuesta; sobre esa fila se identifican los positivos mediante \texttt{entity\_id}, lo que permite obtener el orden de recuperación de los registros candidatos y las distribuciones de la similitud coseno de los pares positivos y negativos. A partir de ambas cantidades se calculan las métricas descritas a continuación.
 
 Sea $\mathcal{Q}$ el conjunto de consultas y, para cada consulta $q \in \mathcal{Q}$, sea $\mathcal{C}_q$ el conjunto de registros candidatos de la fuente opuesta. Se denota por $P_q \subseteq \mathcal{C}_q$ el subconjunto de candidatos que pertenecen a la misma entidad que $q$, de acuerdo con la etiqueta de referencia. Al ordenar $\mathcal{C}_q$ en forma descendente por similitud coseno, $R_K(q)$ representa los primeros $K$ candidatos recuperados. Todos los valores se promedian sobre las consultas que tienen al menos un positivo en la fuente opuesta.
 
@@ -381,14 +408,15 @@ Se reúnen todas las similitudes de pares positivos en el conjunto $\mathcal{S}_
 \end{equation}
 Un valor alto indica que los pares positivos y negativos ocupan regiones distinguibles del espacio de \textit{embeddings}, independientemente de una posición específica en la lista de recuperación.
 
-\subsection{Evaluación de referencia sin ajuste fino (\textit{zero-shot})}
-Para contar con una referencia del desempeño previo al ajuste fino, se evaluaron modelos preentrenados con el siguiente protocolo:
+\subsection{Modelos de referencia sin ajuste fino (\textit{baseline zero-shot})}
+Un modelo preentrenado adquiere representaciones generales del lenguaje, y el paradigma de preentrenamiento y ajuste fino (Sección~\ref{sec:plms}, Figura~\ref{fig:pretraining_finetuning}) las adapta después a una tarea específica, actualizando sus parámetros con datos etiquetados. En este trabajo, ese ajuste es el entrenamiento con MNRL descrito en la Sección~\ref{sec:be_entrenamiento}. Para dimensionar su efecto, se estableció una referencia (\textit{baseline}) con modelos preentrenados utilizados sin ajuste fino (\textit{zero-shot}). Esta referencia responde si las representaciones de un modelo de lenguaje preentrenado organizan por sí mismas los registros por entidad, sin entrenamiento específico para el problema. Se evaluaron tres modelos:
 \begin{itemize}
-    \item \textbf{Modelos:} BETO, RoBERTa-biomedical y \texttt{paraphrase-multilingual}, sin actualizar sus pesos ni aplicar MNRL.
-    \item \textbf{Datos de evaluación:} el subconjunto de prueba de \texttt{notok\_skipnull}, representado como \texttt{columna: valor}, sin tokens especiales y omitiendo las columnas con valores nulos.
-    \item \textbf{Recuperación:} para cada modelo se codificaron, con longitud máxima de 512 tokens, los registros de entidades presentes en al menos dos fuentes y se normalizaron los \textit{embeddings} resultantes. La similitud coseno se evaluó en las seis direcciones posibles entre las tres fuentes, usando una fuente como consultas y otra como conjunto de candidatos.
-    \item \textbf{Métricas:} Recall@K (ecuación~\ref{eq:recall_at_k}), Precision@K (ecuación~\ref{eq:precision_at_k}), MRR (ecuación~\ref{eq:mrr}) y $\Delta_{\mathrm{sep}}$ (ecuación~\ref{eq:delta_sep}) para $K \in \{1, 5, 10, 20, 50\}$.
+    \item \textbf{BETO}~\cite{canete2020}: el mismo modelo preentrenado que emplea el Bi-Encoder.
+    \item \textbf{RoBERTa-biomedical}~\cite{carrino2021}: preentrenado con textos biomédicos y clínicos en español.
+    \item \textbf{\texttt{paraphrase-multilingual}}: modelo multilingüe ya ajustado para la similitud semántica entre oraciones.
 \end{itemize}
+
+Los registros del conjunto de prueba se serializaron con la variante \texttt{notok\_skipnull}, porque los modelos preentrenados no incluyen en su vocabulario los tokens especiales de las variantes \texttt{tok}. La recuperación se evaluó en las seis direcciones posibles entre las tres bases de datos, con el procedimiento y las métricas de la Sección~\ref{sec:metricas_recuperacion}. De este modo, la comparación directa del efecto del ajuste fino corresponde al Bi-Encoder BETO entrenado con la misma variante.
 
 % ==============================================================================
 % 4.5 MINERÍA DE NEGATIVOS DIFÍCILES

@@ -92,7 +92,22 @@ Como referencia, se evaluaron sin ajuste fino BETO, RoBERTa-biomedical y paraphr
     \end{tabular}
 \end{table}
 
-Tras el entrenamiento contrastivo, el Bi-Encoder BETO con \texttt{tok\_skipnull} alcanza Recall@1 promedio de 0.9837, Recall@5 perfecto y MRR de 0.9998. La diferencia frente a los baselines confirma que la arquitectura preentrenada por sí sola no organiza los registros institucionales por identidad; el ajuste fino con pares cross-source es el componente que construye el espacio métrico útil para recuperación.
+Tras el entrenamiento con la función de pérdida MNRL, el efecto del ajuste fino se aprecia directamente al comparar BETO con la misma variante, \texttt{notok\_skipnull} (Tabla~\ref{tab:zeroshot_vs_finetuned}). Como ambas ejecuciones comparten el modelo y la serialización, la diferencia se atribuye al ajuste fino: el modelo preentrenado por sí solo no organiza los registros por entidad, y el entrenamiento con pares entre bases de datos es el que construye el espacio métrico útil para la recuperación. Con la variante \texttt{tok\_skipnull}, el Bi-Encoder alcanza además un Recall@1 promedio de 0.9837, Recall@5 perfecto y MRR de 0.9998.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Efecto del ajuste fino sobre BETO con la variante \texttt{notok\_skipnull}: promedios de las seis direcciones en el conjunto de prueba.}
+\label{tab:zeroshot_vs_finetuned}
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Modelo} & \textbf{Recall@1} & \textbf{Recall@5} & \textbf{MRR} & $\boldsymbol{\Delta_{\mathrm{sep}}}$ \\
+\midrule
+BETO sin ajuste fino        & 0.0051 & 0.0148 & 0.0184 & 0.1583 \\
+BETO con ajuste fino (MNRL) & 0.9835 & 1.0000 & 0.9997 & 11.0866 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 
 % ==============================================================================
