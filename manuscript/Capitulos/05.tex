@@ -129,6 +129,7 @@ No se observaron positivos difíciles en las tres particiones: todos los pares p
 % 5.4 CLASIFICACIÓN FINA CON CROSS-ENCODER
 % ==============================================================================
 \section{Clasificación de candidatos: Cross-Encoder}
+\label{sec:resultados_cross_encoder}
 
 El Cross-Encoder recibe los pares plausibles recuperados por el Bi-Encoder y decide si ambos registros pertenecen a la misma entidad. A diferencia de la primera etapa, procesa ambos textos conjuntamente y puede contrastar atributos específicos del par antes de emitir una puntuación. Se entrenó con BETO durante tres épocas sobre 8,513 positivos y 69,122 negativos difíciles, usando BCE ponderada con $\texttt{pos\_weight}=8$. La pérdida de validación descendió de 0.00233 en la primera época a $6.51\times10^{-5}$ en la tercera, que se seleccionó como checkpoint final.
 
@@ -157,7 +158,7 @@ La regla de decisión se ajustó de forma independiente al entrenamiento. Con el
 
 La distribución de puntuaciones confirma la separación lograda en los pares candidatos: la media de los positivos fue 0.99943 (desviación estándar 0.02318), mientras que la de los negativos fue $2.90\times10^{-5}$ (desviación estándar $6.82\times10^{-5}$). Este resultado no implica que la tarea completa esté resuelta, pues mide solo los pares propuestos por la etapa de recuperación y las etiquetas disponibles constituyen un \textit{silver standard}.
 
-La inspección del único falso negativo, correspondiente al caso PRADO APOLINAR, reveló una inconsistencia en el \textit{ground truth}: los registros atribuidos a una misma entidad contenían nombres y eventos incompatibles. El modelo asignó una puntuación de 0.0001 al par. Más que interpretar el caso como una prueba concluyente de exactitud, se considera evidencia de que el modelo puede apoyar la auditoría de etiquetas y priorizar casos para revisión humana. La calibración mediante \textit{temperature scaling} se ejecutó después de esta evaluación para analizar incertidumbre; no volvió a seleccionar ni modificó el umbral de decisión.
+La inspección del único falso negativo, correspondiente al caso PRADO APOLINAR, reveló que la etiqueta de referencia había unido a dos personas distintas: los registros atribuidos a una misma entidad contenían nombres y eventos incompatibles. El modelo asignó al par una puntuación de 0.0001, es decir, lo separó correctamente; el error correspondía a la etiqueta y no al modelo. Esta fusión incorrecta había pasado inadvertida durante la construcción de las etiquetas y solo se identificó porque el modelo contradijo la etiqueta, lo que ilustra la dificultad de detectar un falso positivo discutida en la Sección~\ref{sec:metricas_clasificacion}. Más que como una prueba concluyente de exactitud, el caso se considera evidencia de que el modelo puede apoyar la auditoría de etiquetas y priorizar casos para revisión humana. La calibración mediante \textit{temperature scaling} se ejecutó después de esta evaluación para analizar incertidumbre; no volvió a seleccionar ni modificó el umbral de decisión.
 
 
 % ==============================================================================
