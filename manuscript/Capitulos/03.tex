@@ -18,8 +18,8 @@ La Tabla~\ref{tab:resumen_fuentes} presenta las cifras principales de cada fuent
 \small
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{>{\raggedright\arraybackslash}p{2.8cm}
-                >{\centering\arraybackslash}p{1.6cm}
-                >{\centering\arraybackslash}p{1.6cm}
+                >{\centering\arraybackslash}p{1.9cm}
+                >{\centering\arraybackslash}p{1.9cm}
                 >{\raggedright\arraybackslash}p{3.5cm}
                 >{\raggedright\arraybackslash}p{5cm}}
 \toprule
@@ -181,7 +181,7 @@ La Tabla~\ref{tab:taxonomia_funcional} clasifica las columnas de cada fuente com
 
 \begin{table}[H]
 \centering
-\caption{Clasificación funcional de columnas por fuente}
+\caption{Clasificación de columnas por base de datos según su función}
 \label{tab:taxonomia_funcional}
 \small
 \resizebox{\linewidth}{!}{%
@@ -199,7 +199,7 @@ Identificadores
 \midrule
 Fechas (datetime)
   & \texttt{fechaing}, \texttt{fechaegr}
-  & \texttt{FECHA\_INGRESO\_INER}, \texttt{FECHA\_DE\_ALTA\_MEJORIA}
+  & \texttt{FECHA\_INGRESO\_INER}, \texttt{FECHA\_\allowbreak DE\_\allowbreak ALTA\_\allowbreak MEJORIA}
   & \texttt{FECHA DE ELABORACIÓN}, \texttt{FECHA DE NACIMIENTO} \\
 \midrule
 Numéricos (entero y flotante)
@@ -209,7 +209,7 @@ Numéricos (entero y flotante)
 \midrule
 Binarios (0/1)
   & \texttt{obesidad}, \texttt{obesidad1}, \texttt{cardiopatia}, \texttt{diabetes}, \texttt{nefropatia}, \texttt{eaperge}, \texttt{tephap}
-  & \texttt{VULNERABILIDAD\_SOCIOECONOMICA}
+  & \texttt{VULNERABILIDAD\_\allowbreak SOCIOECONOMICA}
   & --- \\
 \midrule
 Categóricos (baja cardinalidad)
@@ -262,12 +262,12 @@ Geográfica
 \midrule
 Socioeconómica
   & ---
-  & \texttt{ESCOLARIDAD}, \texttt{OCUPACION}, \texttt{DERECHOHABIENTE Y/O BENEFICIARIO}, \texttt{NIVEL\_SOCIOECONOMICO}, \texttt{VULNERABILIDAD\_SOCIOECONOMICA}
+  & \texttt{ESCOLARIDAD}, \texttt{OCUPACION}, \texttt{DERECHOHABIENTE Y/O BENEFICIARIO}, \texttt{NIVEL\_SOCIOECONOMICO}, \texttt{VULNERABILIDAD\_\allowbreak SOCIOECONOMICA}
   & \texttt{ESCOLARIDAD}, \texttt{OCUPACIÓN}, \texttt{DERECHOHABIENTE Y/O BENEFICIARIO}, \texttt{TOTAL DE PUNTOS}, \texttt{NIVEL SOCIOECONÓMICO} \\
 \midrule
 Administrativa
   & \texttt{expediente}, \texttt{fechaing}, \texttt{fechaegr}
-  & \texttt{EXP}, \texttt{DIAS\_ESTANCIA}, \texttt{FECHA\_INGRESO\_INER}, \texttt{FECHA\_DE\_ALTA\_MEJORIA}, \texttt{TOTAL\_DE\_INGRESOS}, \texttt{TOTAL\_DE\_EGRESOS}, \texttt{GASTO\_TOTAL}, \texttt{GASTO\_DIARIO}
+  & \texttt{EXP}, \texttt{DIAS\_ESTANCIA}, \texttt{FECHA\_INGRESO\_INER}, \texttt{FECHA\_\allowbreak DE\_\allowbreak ALTA\_\allowbreak MEJORIA}, \texttt{TOTAL\_DE\_INGRESOS}, \texttt{TOTAL\_DE\_EGRESOS}, \texttt{GASTO\_TOTAL}, \texttt{GASTO\_DIARIO}
   & \texttt{EXPEDIENTE}, \texttt{NO. HISTORIA}, \texttt{FECHA DE ELABORACIÓN}, \texttt{AÑO}, \texttt{FILA} \\
 \bottomrule
 \end{tabular}}
@@ -355,11 +355,15 @@ Variables demográficas & --- & $<$1\% & 4.4\%--4.5\% \\
 
 Se distinguen tres patrones de ausencia de datos:
 
-\textbf{Patrón 1---Nulos estructurales:} En Comorbilidad, los diagnósticos secundario, terciario y cuarto son nulos cuando el paciente no registró diagnósticos adicionales, por lo que su ausencia es informativa. En Trabajo Social, \texttt{DIAGNOSTICO} solo tiene valor en registros del periodo COVID-19, y \texttt{Unnamed: 19} es un artefacto del sistema con cobertura casi nula, candidato directo a eliminación.
+\textbf{Patrón 1---Nulos estructurales:}
+En Comorbilidad, los diagnósticos secundario, terciario y cuarto son nulos cuando el paciente no registró diagnósticos adicionales, por lo que su ausencia es informativa. En Trabajo Social, \texttt{DIAGNOSTICO} solo tiene valor en registros del periodo COVID-19, y \texttt{Unnamed: 19} es un artefacto del sistema con cobertura casi nula, candidato directo a eliminación.
 
-\textbf{Patrón 2---Nulos por cobertura parcial:} En Económico, los nulos de \texttt{ETIQUETAS\_COVID} se concentran en registros más antiguos (incorporación tardía del campo), mientras que los de \texttt{RESULTADO} aparecen distribuidos uniformemente (captura inconsistente). \texttt{EXP} es el único identificador primario con valores faltantes en todo el conjunto de datos.
+\textbf{Patrón 2---Nulos por cobertura parcial:}
 
-\textbf{Patrón 3---Nulos por falta de captura:} \texttt{FECHA DE ELABORACIÓN} en Trabajo Social, y \texttt{ESCOLARIDAD} y \texttt{OCUPACION} en Económico presentan alta ausencia de datos por inconsistencia en el proceso de registro, no por diseño del sistema.
+En Económico, los nulos de \texttt{ETIQUETAS\_\allowbreak COVID} se concentran en registros más antiguos (incorporación tardía del campo), mientras que los de \texttt{RESULTADO} aparecen distribuidos uniformemente (captura inconsistente). \texttt{EXP} es el único identificador primario con valores faltantes en todo el conjunto de datos.
+
+\textbf{Patrón 3---Nulos por falta de captura:}
+En la columna \texttt{FECHA DE ELABORACIÓN} en Trabajo Social, y \texttt{ESCOLARIDAD} y \texttt{OCUPACION} en Económico presentan alta ausencia de datos por inconsistencia en el proceso de registro, no por diseño del sistema.
 
 
 En conjunto suman 23,706 registros distribuidos en tres esquemas que comparten información del mismo paciente pero desde perspectivas distintas. Ninguna base cuenta con un identificador único universal: el número de expediente es el campo candidato a llave, pero su nomenclatura y confiabilidad varían entre fuentes. Los campos de nombre del paciente presentan diferencias de orden (el formato \texttt{NOMBRE APELLIDOS} en Comorbilidad frente a \texttt{APELLIDOS NOMBRE} en Económico), de estructura (campos separados en Trabajo Social frente a campo único en las otras dos) y de codificación de caracteres. Esta heterogeneidad estructural es el eje del problema que este trabajo aborda: ante la ausencia de un identificador común confiable, se requiere un mecanismo de comparación que opere directamente sobre la información disponible, trascendiendo las variaciones superficiales de captura entre los tres sistemas.
@@ -420,11 +424,11 @@ El número de expediente es el principal candidato a llave foránea para el liga
 \small
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{>{\raggedright\arraybackslash}p{2.5cm}
-                >{\raggedright\arraybackslash}p{1.8cm}
+                >{\raggedright\arraybackslash}p{2.1cm}
                 >{\centering\arraybackslash}p{2cm}
                 >{\centering\arraybackslash}p{1.5cm}
                 >{\centering\arraybackslash}p{2.2cm}
-                >{\centering\arraybackslash}p{2.5cm}
+                >{\centering\arraybackslash}p{2.8cm}
                 >{\raggedright\arraybackslash}p{3.0cm}}
 \toprule
 \textbf{Fuente} & \textbf{Campo} & \textbf{Cobertura} & \textbf{Únicos} & \textbf{EXP dup.} & \textbf{Conflictos EXP$\leftrightarrow$nombre} & \textbf{Rango} \\
@@ -462,17 +466,17 @@ Las tres fuentes no comparten la misma estructura de campos de fecha, lo que con
 \textbf{Fuente} & \textbf{Campos de fecha} & \textbf{Nulos} & \textbf{Hallazgos} \\
 \midrule
 Comorbilidad
-  & \texttt{fechaing}, \texttt{fechaegr}
+  & \texttt{fechaing} y \texttt{fechaegr}
   & 0 en ambos
   & 0 fuera de rango; 0 inversiones; 19 ingresos igual a egreso (altas mismo día) \\
 \addlinespace
 Económico
-  & \texttt{FECHA\_INGRESO\_INER}, \texttt{FECHA\_DE\_ALTA\_MEJORIA}
+  & \texttt{FECHA\_INGRESO\_INER} y \texttt{FECHA\_\allowbreak DE\_\allowbreak ALTA\_\allowbreak MEJORIA}
   & 0 en ambos
   & 8 altas anteriores al ingreso (inversión); 143 mismo día; 12 discrepancias con \texttt{DIAS\_ESTANCIA} \\
 \addlinespace
 Trabajo Social
-  & \texttt{FECHA DE ELABORACIÓN}, \texttt{FECHA DE NACIMIENTO}
+  & \texttt{FECHA DE ELABORACIÓN} y \texttt{FECHA DE NACIMIENTO}
   & 4,120 / 651
   & 2 registros con fecha 2019 (atípicos); valor mínimo de nacimiento 1916 (posible captura errónea) \\
 \bottomrule
@@ -481,7 +485,7 @@ Trabajo Social
 
 \textbf{Comorbilidad} es la fuente con la mayor limpieza temporal: cobertura completa, ningún registro fuera del rango COVID y altas el mismo día del ingreso que son clínicamente posibles.
 
-\textbf{Económico} presenta el único caso de inversión temporal entre las tres fuentes: registros con \texttt{FECHA\_DE\_ALTA\_MEJORIA} anterior a \texttt{FECHA\_INGRESO\_INER}, concentrados en enero--marzo de 2020, lo que sugiere un valor por defecto del sistema al inicio de la pandemia. Algunos de estos registros generan un \texttt{DIAS\_ESTANCIA} negativo, confirmando la anomalía. Las discrepancias adicionales entre días calculados y el campo \texttt{DIAS\_ESTANCIA} son menores (diferencia de un día por criterio de conteo).
+\textbf{Económico} presenta el único caso de inversión temporal entre las tres fuentes: registros con \texttt{FECHA\_\allowbreak DE\_\allowbreak ALTA\_\allowbreak MEJORIA} anterior a \texttt{FECHA\_INGRESO\_INER}, concentrados en enero--marzo de 2020, lo que sugiere un valor por defecto del sistema al inicio de la pandemia. Algunos de estos registros generan un \texttt{DIAS\_ESTANCIA} negativo, confirmando la anomalía. Las discrepancias adicionales entre días calculados y el campo \texttt{DIAS\_ESTANCIA} son menores (diferencia de un día por criterio de conteo).
 
 \textbf{Trabajo Social} tiene una estructura de fechas cualitativamente distinta: no registra ingreso ni egreso clínico, sino la fecha de elaboración de la valoración social, que es el campo con mayor proporción de nulos entre todas las fechas del conjunto. La fecha de nacimiento tiene un valor mínimo sospechoso que podría indicar errores de captura en pacientes de edad avanzada. El campo \texttt{AÑO} codifica el año de forma redundante y debe descartarse.
 

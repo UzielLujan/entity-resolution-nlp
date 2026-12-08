@@ -231,9 +231,10 @@ El encoder está formado por $N$ bloques idénticos apilados ($N=6$ en el modelo
 \]
 que BERT emplea con la activación GELU en lugar de ReLU~\cite{devlin2019}. Cada subcapa se rodea con una conexión residual seguida de una normalización de capa. Si $\mathbf{H}^{(\ell-1)}$ denota la entrada del bloque $\ell$, con $\mathbf{H}^{(0)}=X$,
 \[
-\mathbf{H}' = \operatorname{LayerNorm}\!\left(\mathbf{H}^{(\ell-1)} + \operatorname{MultiHead}(\mathbf{H}^{(\ell-1)})\right),
-\qquad
-\mathbf{H}^{(\ell)} = \operatorname{LayerNorm}\!\left(\mathbf{H}' + \operatorname{FFN}(\mathbf{H}')\right).
+\begin{aligned}
+\mathbf{H}' &= \operatorname{LayerNorm}\!\left(\mathbf{H}^{(\ell-1)} + \operatorname{MultiHead}(\mathbf{H}^{(\ell-1)})\right),\\
+\mathbf{H}^{(\ell)} &= \operatorname{LayerNorm}\!\left(\mathbf{H}' + \operatorname{FFN}(\mathbf{H}')\right).
+\end{aligned}
 \]
 La salida del último bloque, $\mathbf{H}^{(N)}\in\mathbb{R}^{L\times d}$, contiene una representación contextual de cada token de la secuencia. La Figura~\ref{fig:transformer_encoder_block} resume esta estructura.
 \input{Figuras/transformer_encoder_block}

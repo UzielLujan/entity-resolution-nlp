@@ -27,7 +27,7 @@ El análisis exploratorio de los tres sistemas del INER descrito en el Capítulo
 
 \begin{table}[H]
 \centering
-\caption{Columnas por bloque semántico — comparativa entre fuentes}
+\caption{Columnas por bloque semántico — comparativa entre bases de datos}
 \label{tab:columnas_por_bloque_comparativo}
 \small
 \resizebox{\linewidth}{!}{%
@@ -55,7 +55,7 @@ El análisis exploratorio de los tres sistemas del INER descrito en el Capítulo
 \midrule
 \texttt{[BLK\_SOCIO]}
   & ---
-  & \texttt{ESCOLARIDAD}, \texttt{OCUPACION}, \texttt{DERECHOHABIENTE Y/O BENEFICIARIO}, \texttt{NIVEL\_SOCIOECONOMICO}, \texttt{VULNERABILIDAD\_SOCIOECONOMICA}
+  & \texttt{ESCOLARIDAD}, \texttt{OCUPACION}, \texttt{DERECHOHABIENTE Y/O BENEFICIARIO}, \texttt{NIVEL\_SOCIOECONOMICO}, \texttt{VULNERABILIDAD\_\allowbreak SOCIOECONOMICA}
   & \texttt{ESCOLARIDAD}, \texttt{OCUPACIÓN}, \texttt{DERECHOHABIENTE Y/O BENEFICIARIO}, \texttt{TOTAL DE PUNTOS}, \texttt{NIVEL SOCIOECONÓMICO} \\
 \midrule
 \texttt{[BLK\_ADMIN]}
@@ -66,7 +66,7 @@ El análisis exploratorio de los tres sistemas del INER descrito en el Capítulo
 \end{tabular}}
 \end{table}
 
-La Tabla~\ref{tab:columnas_por_bloque_comparativo} revela dos formas de heterogeneidad. La primera es cuantitativa: un mismo bloque tiene distinto número de columnas según la fuente. \texttt{[BLK\_ID]} va de 1 columna en Comorbilidad a 6 en Trabajo Social; \texttt{[BLK\_CLIN]} va de 20 columnas en Comorbilidad a 1 en Trabajo Social. La segunda es cualitativa: los soportes no solo difieren en tamaño, sino también en el vocabulario y la granularidad de los datos. En \texttt{[BLK\_GEO]}, Económico desglosa estado y municipio en columnas separadas más claves geoestadísticas oficiales, mientras que Trabajo Social los agrupa en dos campos descriptivos; en \texttt{[BLK\_SOCIO]}, Económico incluye \texttt{VULNERABILIDAD\_SOCIOECONOMICA} como columna explícita, mientras que Trabajo Social la aproxima mediante \texttt{TOTAL DE PUNTOS}.
+La Tabla~\ref{tab:columnas_por_bloque_comparativo} revela dos formas de heterogeneidad. La primera es cuantitativa: un mismo bloque tiene distinto número de columnas según la fuente. \texttt{[BLK\_ID]} va de 1 columna en Comorbilidad a 6 en Trabajo Social; \texttt{[BLK\_CLIN]} va de 20 columnas en Comorbilidad a 1 en Trabajo Social. La segunda es cualitativa: los soportes no solo difieren en tamaño, sino también en el vocabulario y la granularidad de los datos. En \texttt{[BLK\_GEO]}, Económico desglosa estado y municipio en columnas separadas más claves geoestadísticas oficiales, mientras que Trabajo Social los agrupa en dos campos descriptivos; en \texttt{[BLK\_SOCIO]}, Económico incluye \texttt{VULNERABILIDAD\_\allowbreak SOCIOECONOMICA} como columna explícita, mientras que Trabajo Social la aproxima mediante \texttt{TOTAL DE PUNTOS}.
 
 La segunda dimensión de heterogeneidad es la cobertura: no todas las fuentes implementan todos los bloques. Comorbilidad, al ser una base enfocada exclusivamente en el perfil clínico del paciente, carece por completo de los bloques \texttt{[BLK\_GEO]} y \texttt{[BLK\_SOCIO]}. Esto implica que un registro de Comorbilidad, por definición, nunca contará con información geográfica ni socioeconómica, independientemente de si el paciente la tiene registrada en otros sistemas. La Tabla~\ref{tab:bloques_completitud_comparativo} resume la completitud de cada bloque por fuente.
 
@@ -295,8 +295,8 @@ La implementación permite que $n_{\text{aug}}$ sea un parámetro configurable p
 \label{tab:aug_ops}
 \small
 \begin{tabular}{>{\raggedright\arraybackslash}p{3.2cm}
-                >{\centering\arraybackslash}p{2.2cm}
-                >{\raggedright\arraybackslash}p{7.6cm}}
+                >{\centering\arraybackslash}p{2.5cm}
+                >{\raggedright\arraybackslash}p{7.3cm}}
 \toprule
 \textbf{Operador} & \textbf{Probabilidad} & \textbf{Descripción} \\
 \midrule
