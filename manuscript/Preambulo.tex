@@ -210,3 +210,10 @@
 \usepackage{csquotes}
 \usepackage[backend=biber, style=numeric, sorting = none]{biblatex} % Estilo APA automático
 \addbibresource{Bibliografia/referencias.bib} % Llama a tu archivo nuevo
+
+% Páginas en blanco insertadas por \cleardoublepage sin encabezado ni número
+\makeatletter
+\renewcommand{\cleardoublepage}{%
+  \clearpage\if@twoside\ifodd\c@page\else
+  \hbox{}\thispagestyle{empty}\newpage\fi\fi}
+\makeatother
