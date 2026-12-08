@@ -528,7 +528,7 @@ A diferencia de los campos anteriores ---nombre, expediente y fechas, que permit
 
 \section{Generación del conjunto de datos etiquetados}
 
-El espacio de búsqueda \textbf{completo} en el proceso de ligado consta de todos los pares posibles entre registros de las distintas bases de datos. Con un total de 23,706 registros distribuidos en las tres bases, el \textit{producto cartesiano} entre pares de CSV arroja una cifra de \textbf{151,648,056 combinaciones posibles}. Evaluar cada par de forma individual es computacionalmente inviable y de difícil manejo, por lo que se requiere un mecanismo de filtrado que reduzca el espacio a un conjunto manejable de candidatos, algo que la literatura de ligado de registros denomina \emph{blocking} y siempre se realiza como primer paso pues permite descartar de forma relativamente confiable la gran mayoría de los pares que no pueden corresponder a la misma entidad.
+El espacio de búsqueda \textbf{completo} en el proceso de ligado consta de todos los pares posibles entre registros de las distintas bases de datos. Con un total de 23,706 registros distribuidos en las tres bases, el \textit{producto cartesiano} entre pares de bases de datos arroja una cifra de \textbf{151,648,056 combinaciones posibles}. Evaluar cada par de forma individual es computacionalmente inviable y de difícil manejo, por lo que se requiere un mecanismo de filtrado que reduzca el espacio a un conjunto manejable de candidatos, algo que la literatura de ligado de registros denomina \emph{blocking} y siempre se realiza como primer paso pues permite descartar de forma relativamente confiable la gran mayoría de los pares que no pueden corresponder a la misma entidad.
 
 El número de expediente, pese a no ser un identificador 100\% confiable, permite un filtro natural: solo se consideran candidatos los pares de registros que comparten el mismo expediente entre dos fuentes distintas, aceptando como limitación no detectar los casos borde donde el expediente no es igual pese a compartir otros atributos, pero permite sugerir patrones estructurales y semánticos que puedan ser útiles para trascender esta limitación hacia nuevas aproximaciones. Este criterio reduce el espacio de 151 millones a 11,424 candidatos. Se añadieron 63 pares adicionales correspondientes a registros de la base Económico cuyo expediente es nulo pero cuyo nombre normalizado coincide con el de otra fuente, totalizando 11,487 pares candidatos.
 
@@ -621,7 +621,7 @@ El etiquetado por etapas aplica tres criterios en secuencia a los 11,487 pares c
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{lrrrrr}
 \toprule
-\textbf{Cruce} & \textbf{\shortstack{Llave\\ exacta}} & \textbf{\shortstack{Métrica\\ clásica}} & \textbf{\shortstack{Rev. manual:\\ match}} & \textbf{\shortstack{Rev. manual:\\ no\_match}} & \textbf{\shortstack{Positivos\\ confirmados}} \\
+\textbf{Cruce} & \textbf{\shortstack{Llave\\ exacta}} & \textbf{\shortstack{Métrica\\ clásica}} & \textbf{\shortstack{Rev. manual:\\ positivos}} & \textbf{\shortstack{Rev. manual:\\ negativos}} & \textbf{\shortstack{Positivos\\ confirmados}} \\
 \midrule
 Económico $\leftrightarrow$ Comorbilidad   & 2,939 &   469 & 228 &  9 & 3,636 \\
 Económico $\leftrightarrow$ Trabajo Social  & 3,729 &   234 &  59 & 10 & 4,022 \\
@@ -679,7 +679,7 @@ La Tabla~\ref{tab:ejemplo_entidades} ilustra el concepto: dos registros con nomb
 
 
 A partir de los pares confirmados, se aplica un algoritmo de conjuntos disjuntos (Union-Find) para asignar este identificador único de entidad (\texttt{entity\_id}) a cada paciente. Si el registro A está vinculado con B, y B con C, entonces A, B y C reciben el mismo \texttt{entity\_id} aunque A y C no hayan sido comparados directamente.
-El algoritmo recibe dos conjuntos de pares positivos: los pares confirmados entre distintas bases (por llave exacta, métrica clásica o revisión manual) y los registros duplicados dentro del mismo CSV que comparten expediente y nombre normalizado, estos últimos son excluidos de la clasificación por etapas pero se reconectan aquí para recibir el mismo \texttt{entity\_id} que su representante.
+El algoritmo recibe dos conjuntos de pares positivos: los pares confirmados entre distintas bases (por llave exacta, métrica clásica o revisión manual) y los registros duplicados dentro de una misma base de datos que comparten expediente y nombre normalizado, estos últimos son excluidos de la clasificación por etapas pero se reconectan aquí para recibir el mismo \texttt{entity\_id} que su representante.
 
 Cada grupo o cluster resultante de este proceso recibe su identificador único; los registros sin ningún par positivo quedan como \text{singletons} con su propio \texttt{entity\_id}.
 
@@ -744,7 +744,7 @@ La Tabla~\ref{tab:sintesis_espacios} condensa el resultado completo de la genera
 \toprule
 \textbf{Métrica} & \textbf{Valor} \\
 \midrule
-Espacio total cross-CSV               & 151,648,056 \\
+Pares posibles entre bases de datos   & 151,648,056 \\
 Candidatos (etiquetado por etapas)    &      11,487 \\
 \quad Llave exacta                    &       9,855 \\
 \quad Métrica clásica                 &       1,118 \\
