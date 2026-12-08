@@ -32,7 +32,7 @@ La distancia de Levenshtein~\cite{levenshtein1966} cuantifica la diferencia entr
 
 Una variante relevante es la distancia de Damerau-Levenshtein~\cite{damerau1964}, que incorpora la transposición de caracteres adyacentes como una operación elemental. La Tabla~\ref{tab:ejemplo_distancias_edicion} muestra la diferencia entre ambas métricas ante un error común de mecanografía.
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{Ejemplo de las distancias de Levenshtein y Damerau-Levenshtein}
 \label{tab:ejemplo_distancias_edicion}
@@ -74,7 +74,7 @@ El índice de Jaro~\cite{jaro1989} mide la similitud entre dos cadenas considera
 
 La Tabla~\ref{tab:ejemplo_jaro_winkler} ilustra el efecto de esta corrección. Las cadenas \texttt{MARTHA} y \texttt{MARHTA} contienen los mismos caracteres, pero presentan una transposición. Jaro les asigna una similitud alta y Jaro-Winkler la incrementa porque ambas comienzan con el prefijo \texttt{MAR}.
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{Ejemplo de los índices de Jaro y Jaro-Winkler (MARTHA VS MARHTA)}
 \label{tab:ejemplo_jaro_winkler}
@@ -248,7 +248,9 @@ La aplicación de Transformers a tareas de procesamiento de lenguaje natural se 
 La Figura~\ref{fig:bert_pretraining} ilustra los dos objetivos de preentrenamiento de BERT: el enmascaramiento de tokens y la predicción de la siguiente oración.
 \input{Figuras/bert_pretraining}
 
-La entrada de BERT se tokeniza en subpalabras mediante WordPiece, con un vocabulario de 30,000 unidades, de modo que una palabra desconocida o con errores tipográficos se descompone en fragmentos conocidos en lugar de quedar fuera del vocabulario, de forma análoga a los $n$-gramas de FastText. Cada secuencia comienza con el token especial \texttt{[CLS]}, cuyo estado oculto final se utiliza como representación agregada de la secuencia en tareas de clasificación, y los segmentos se separan con \texttt{[SEP]}. La representación de entrada de cada token es la suma de tres \textit{embeddings}: el del token, el de segmento, que indica si pertenece al segmento A o al B, y el de posición~\cite{devlin2019}. A diferencia de la codificación sinusoidal (Sección~\ref{sec:codificacion_posicional}), la posición se aprende usando una tabla indexada: el orden sigue determinado por la secuencia, pero el vector asociado a cada posición se ajusta durante el preentrenamiento. En consecuencia, el modelo solo dispone de vectores para las posiciones vistas durante el preentrenamiento, lo que fija una longitud máxima de 512 tokens por secuencia.
+La entrada de BERT se tokeniza en subpalabras mediante WordPiece, con un vocabulario de 30,000 unidades, de modo que una palabra desconocida o con errores tipográficos se descompone en fragmentos conocidos en lugar de quedar fuera del vocabulario, de forma análoga a los $n$-gramas de FastText. Cada secuencia comienza con el token especial \texttt{[CLS]}, cuyo estado oculto final se utiliza como representación agregada de la secuencia en tareas de clasificación, y los segmentos se separan con \texttt{[SEP]}. La representación de entrada de cada token es la suma de tres \textit{embeddings}: el del token, el de segmento, que indica si pertenece al segmento A o al B, y el de posición~\cite{devlin2019}.
+
+A diferencia de la codificación sinusoidal (Sección~\ref{sec:codificacion_posicional}), la posición se aprende usando una tabla indexada: el orden sigue determinado por la secuencia, pero el vector asociado a cada posición se ajusta durante el preentrenamiento. En consecuencia, el modelo solo dispone de vectores para las posiciones vistas durante el preentrenamiento, lo que fija una longitud máxima de 512 tokens por secuencia.
 
 RoBERTa~\cite{liu2019} mostró que BERT estaba considerablemente subentrenado y mejoró su desempeño al entrenar por más tiempo, con más datos y lotes más grandes, aplicar un enmascaramiento dinámico y eliminar la tarea NSP. En esta tesis, los modelos preentrenados proporcionan el punto de partida para procesar las representaciones textuales de los registros del INER. En particular, se emplean BETO~\cite{canete2020}, un modelo BERT preentrenado sobre un corpus en español de alrededor de 3 mil millones de palabras, con un vocabulario de 32,000 subpalabras construido mediante SentencePiece, y entrenado con enmascaramiento dinámico y de palabra completa (\textit{whole word masking}), y un modelo RoBERTa preentrenado sobre corpus biomédicos y clínicos en español~\cite{carrino2021}. El ajuste posterior, cuyo esquema general se resume en la Figura~\ref{fig:pretraining_finetuning}, adapta estos modelos a las dos tareas del sistema: \textbf{construir un espacio métrico} para la recuperación de candidatos y \textbf{clasificar los pares de registros} formados a partir de ellos.
 \input{Figuras/pretraining_finetuning}

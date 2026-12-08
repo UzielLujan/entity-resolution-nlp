@@ -25,7 +25,7 @@ Los bloques semánticos cumplen el mismo rol en el dominio de resolución de ent
 
 El análisis exploratorio de los tres sistemas del INER descrito en el Capítulo~\ref{cap:datos} permitió identificar cinco bloques que cubren la totalidad de la información de los pacientes. La Tabla~\ref{tab:columnas_por_bloque_comparativo} muestra el mapeo completo de columnas a bloques para cada fuente.
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{Columnas por bloque semántico — comparativa entre bases de datos}
 \label{tab:columnas_por_bloque_comparativo}
@@ -70,7 +70,7 @@ La Tabla~\ref{tab:columnas_por_bloque_comparativo} revela dos formas de heteroge
 
 La segunda dimensión de heterogeneidad es la cobertura: no todas las fuentes implementan todos los bloques. Comorbilidad, al ser una base enfocada exclusivamente en el perfil clínico del paciente, carece por completo de los bloques \texttt{[BLK\_GEO]} y \texttt{[BLK\_SOCIO]}. Esto implica que un registro de Comorbilidad, por definición, nunca contará con información geográfica ni socioeconómica, independientemente de si el paciente la tiene registrada en otros sistemas. La Tabla~\ref{tab:bloques_completitud_comparativo} resume la completitud de cada bloque por fuente.
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{Completitud por bloque semántico — comparativa}
 \label{tab:bloques_completitud_comparativo}
@@ -167,7 +167,7 @@ En las variantes \texttt{tok}, los siete tokens especiales estructurales se regi
 \end{itemize}
 Para evitar que la inicialización aleatoria de estos nuevos vectores introdujera ruido, se siguió una estrategia de inicialización informada (\textit{warm initialization}): el \textit{embedding} de cada token nuevo se inicializó con el promedio de los \textit{embeddings} de los tokens que componen un conjunto de palabras ancla en español relacionadas con su función. La Tabla~\ref{tab:warm_init} muestra las palabras ancla de cada token.
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{Palabras ancla empleadas en la inicialización informada de los tokens especiales}
 \label{tab:warm_init}
@@ -190,7 +190,7 @@ Para evitar que la inicialización aleatoria de estos nuevos vectores introdujer
 
 Las arquitecturas de tipo Transformer procesan como máximo un número fijo de tokens de entrada, conocido como ventana de contexto; en BETO, el modelo preentrenado sobre el que se construyen ambas etapas, este límite es de 512 tokens. Por ello, se midió la longitud de los registros de cada variante con el tokenizador de BETO extendido con los siete tokens especiales. La Tabla~\ref{tab:tokens_comparativo} resume los 23,706 registros de cada variante.
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{Cantidad de tokens por registro serializado en cada variante, medida con el tokenizador de BETO extendido con los tokens especiales}
 \label{tab:tokens_comparativo}
@@ -238,7 +238,7 @@ La etapa de recuperación de candidatos emplea un Bi-Encoder con la configuraci�
 
 La Tabla~\ref{tab:biencoder_config} resume la arquitectura del Bi-Encoder.
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{Arquitectura del Bi-Encoder}
 \label{tab:biencoder_config}
@@ -289,7 +289,7 @@ En cada época, el conjunto de entrenamiento del Bi-Encoder se compone de dos ti
 El aumento de datos genera $n_{\text{aug}}$ versiones modificadas de cada registro original mediante operadores que actúan sobre su serialización. La Tabla~\ref{tab:aug_ops} resume los operadores implementados. Su diseño adapta los operadores que Ditto propuso para el emparejamiento de entidades~\cite{li2020} a los bloques y atributos de los registros del INER, y agrega la inyección de errores tipográficos, motivada por los errores de captura documentados en el Capítulo~\ref{cap:datos}.
 La implementación permite que $n_{\text{aug}}$ sea un parámetro configurable para experimentación. En experimentos preliminares de entrenamiento del Bi-Encoder se varió $n_{\text{aug}}$; sin embargo, con base en sus resultados, presentados en la Sección~\ref{sec:resultados_aumento}, en la configuración final del entrenamiento de los modelos se optó por \textbf{no emplear aumento de datos} ($n_{\text{aug}}=0$).
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{Operadores de aumento de datos implementados}
 \label{tab:aug_ops}
@@ -334,7 +334,7 @@ En este trabajo, $\operatorname{sim}_\theta$ (ecuación~\ref{eq:sim_theta}) es l
 
 El entrenamiento se realizó en lotes de $N=64$ pares positivos, de modo que cada registro de consulta se compara con 63 negativos en cada paso. Como el Bi-Encoder codifica cada registro por separado, las similitudes entre todos los pares del lote se obtienen a partir de una sola codificación de sus $2N$ registros. La temperatura, cuyo efecto sobre la distribución de similitudes se describe en la Sección~\ref{sec:mnrl}, se fijó en $\tau=0.07$ tras una exploración preliminar, sin una búsqueda exhaustiva de hiperparámetros. Puesto que el tamaño del lote determina el número de negativos por consulta, su valor quedó limitado principalmente por la memoria disponible en la GPU. La Tabla~\ref{tab:biencoder_training} resume la configuración de entrenamiento.
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{Configuración de entrenamiento del Bi-Encoder}
 \label{tab:biencoder_training}
@@ -437,7 +437,7 @@ El procedimiento se aplica por separado a cada subconjunto de la partición desc
 
 El conjunto resultante conserva todos los positivos conocidos y los complementa con negativos difíciles, sin imponer un balance artificial entre las clases. Así, el Cross-Encoder aprende a discriminar los casos que la etapa de recuperación considera más difíciles, en lugar de un entrenamiento dominado por negativos triviales. La Figura~\ref{fig:hard_negative_mining} ilustra la selección, y la Tabla~\ref{tab:hnm_pares} resume el número de pares de cada subconjunto.
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{Pares del conjunto de datos del Cross-Encoder por subconjunto}
 \label{tab:hnm_pares}
@@ -473,7 +473,7 @@ La Figura~\ref{fig:cross_attention} ilustra este mecanismo de interacción conte
 
 La arquitectura está inspirada en Ditto~\cite{li2020}, que formula el ligado de registros como la clasificación de pares de secuencias con un Transformer preentrenado. La Tabla~\ref{tab:cross_encoder_architecture} resume su arquitectura.
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{Arquitectura del Cross-Encoder}
 \label{tab:cross_encoder_architecture}
@@ -495,7 +495,7 @@ Los dos registros de cada par se concatenan en un orden fijo, con la forma \text
 
 Para documentar el efecto de la serialización sobre la entrada conjunta, se midieron sin truncamiento los mismos pares candidatos con las cuatro variantes. La Tabla~\ref{tab:cross_encoder_lengths} muestra la longitud resultante antes de aplicar el límite de 512 tokens. La variante \texttt{tok\_skipnull} corresponde a la entrada efectiva del Cross-Encoder entrenado; las restantes son comparaciones contrafactuales de longitud sobre los mismos pares.
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{Cantidad de tokens por par candidato en cada variante, antes del truncamiento}
 \label{tab:cross_encoder_lengths}
@@ -550,7 +550,7 @@ donde $z_i=z_\theta(x_{a,i},x_{b,i})$ es el logit del $i$-ésimo par y $w_{+}=8$
 
 La Tabla~\ref{tab:cross_encoder_training} resume la configuración de entrenamiento del Cross-Encoder.
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{Configuración de entrenamiento del Cross-Encoder}
 \label{tab:cross_encoder_training}
@@ -599,7 +599,7 @@ Con el umbral $\delta^*$ fijado en validación, el Cross-Encoder se evalúa sobr
 
 Al comparar la decisión $\hat{y}_i=\mathbb{I}[s_{\mathrm{raw},i}\geq\delta^*]$ con la etiqueta $y_i$, cada par cae en una de las cuatro celdas de la matriz de confusión (Tabla~\ref{tab:matriz_confusion}).
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{Celdas de la matriz de confusión}
 \label{tab:matriz_confusion}
